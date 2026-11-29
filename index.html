@@ -1414,8 +1414,9 @@ h3.sec small{font:600 11.5px/1 var(--fp);color:var(--ink3)}
 .sk .st{margin-top:4px;font:700 12px/1 var(--fp);padding:7px 12px;border-radius:99px;background:var(--ink);color:#fff}
 .sk.on{border-color:var(--mint)}.sk.on .st{background:var(--mint)}
 .sk.lock .pic img{filter:brightness(0) opacity(.16)}.sk.lock .st{background:var(--cream2);color:var(--ink3)}
-#gRv .art.skinart{background:radial-gradient(circle at 50% 42%,#fff,#d6ecfa 70%)}
-#gRv .art.skinart img{width:88%;height:88%;object-fit:contain;animation:skBob 2.4s ease-in-out infinite}
+#gRv .art.skinart{background:radial-gradient(closest-side,rgba(214,236,250,.95),rgba(214,236,250,.55) 62%,rgba(214,236,250,0) 100%);border-radius:50%}
+#gRv .art.skinart::after{content:"";position:absolute;left:22%;right:22%;bottom:4%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(61,47,40,.22),transparent);z-index:0}
+#gRv .art.skinart img{position:relative;z-index:1;width:88%;height:88%;object-fit:contain;animation:skBob 2.4s ease-in-out infinite}
 @keyframes skBob{50%{transform:translateY(-6px) rotate(-2deg)}}
 
 /* ---------- v11: 그림 그리기 · 그림책 장 ---------- */
@@ -1757,6 +1758,35 @@ body.tk-open #toasts{z-index:70}
 }
 #guideV.mob .gb-pn{display:none}
 @media (max-height:520px){#guideV .gb-pn{display:none}}
+
+/* v17.3 이름 직접 쓰기 */
+.nm-lbl{display:block;font:700 12px/1 var(--fp);color:var(--ink3);margin:4px 0 8px}
+.nm-in{display:flex;gap:6px;align-items:center;max-width:320px;margin:0 auto}
+.nm-in input{flex:1;min-width:0;height:48px;padding:0 16px;border-radius:16px;border:2px solid var(--line2);background:#fff;font:700 18px/1 var(--fp);color:var(--ink);text-align:center;outline:none;transition:border-color .15s}
+.nm-in input:focus{border-color:var(--mint)}
+.nm-in input.shake{animation:shake .4s}
+.nm-in button{height:48px;padding:0 14px;border-radius:16px;background:var(--mintL);color:var(--mintD);font:700 13px/1 var(--fp);flex:none}
+.nm-msg{font:600 11.5px/1.4 var(--fp);color:var(--ink3);margin:6px 0 2px}.nm-msg.err{color:var(--coralD)}
+.nm-sug{font:700 11px/1 var(--fp);color:var(--ink3);align-self:center;margin-right:2px}
+.namebox .chip{padding:6px 11px;font-size:12.5px}
+#iGo.need{opacity:.55}
+
+/* v17.3 튜토리얼 */
+#tut{position:fixed;inset:0;z-index:75;pointer-events:none;opacity:0;transition:opacity .3s}
+#tut.on{opacity:1}
+.tut-hole{position:fixed;border-radius:22px;box-shadow:0 0 0 200vmax rgba(35,28,22,.42),0 0 0 3px #fff,0 0 22px 6px rgba(255,255,255,.55);transition:left .25s,top .25s,width .25s,height .25s,border-radius .25s;pointer-events:none}
+.tut-hole::after{content:"";position:absolute;inset:-8px;border-radius:inherit;border:2.5px dashed rgba(255,255,255,.85);animation:tutRing 1.6s ease-in-out infinite}
+@keyframes tutRing{50%{transform:scale(1.06);opacity:.5}}
+.tut-card{position:fixed;left:0;top:0;width:min(340px,calc(100vw - 24px));padding:16px 16px 12px;border-radius:24px;background:hsl(0 0% 100% / .9)!important;pointer-events:auto;box-shadow:0 22px 44px -20px rgba(40,25,15,.55)}
+.tut-card.in{animation:tkSay .35s cubic-bezier(.3,1.5,.5,1)}
+.tut-hd{display:flex;gap:10px;align-items:center}.tut-hd img{width:44px;height:44px;border-radius:14px;background:var(--mintL);object-fit:cover;flex:none}
+.tut-hd small{display:block;font:700 11px/1.2 var(--fp);color:var(--mintD)}.tut-hd b{display:block;font-size:20px;line-height:1.25;color:#3d2f28;margin-top:2px}
+.tut-card p{margin:10px 2px 8px;font:500 14px/1.55 var(--fp);color:var(--ink2);word-break:keep-all}
+.tut-keys{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 2px 8px}.tut-keys span{min-width:26px;height:26px;padding:0 6px;border-radius:7px;background:#fff;border:1.5px solid var(--line2);border-bottom-width:3px;display:grid;place-items:center;font:700 12px/1 var(--fp)}.tut-keys em{font:600 11px var(--fp);color:var(--ink3);font-style:normal;margin:0 4px}
+.tut-ft{display:flex;align-items:center;gap:8px}
+.tut-dots{display:flex;gap:5px;margin-right:auto}.tut-dots i{width:7px;height:7px;border-radius:50%;background:var(--line2)}.tut-dots i.ok{background:var(--mint)}.tut-dots i.on{width:18px;border-radius:9px;background:var(--mintD)}
+.tut-skip{padding:9px 12px;border-radius:14px;font:700 13px/1 var(--fp);color:var(--ink3)}
+.tut-next{padding:10px 18px;border-radius:14px;background:var(--mint);color:#fff;font:700 13.5px/1 var(--fp);box-shadow:0 8px 16px -8px rgba(47,154,120,.7)}
 </style>
 <div id="view"><div id="plates"></div></div>
 
@@ -1862,7 +1892,9 @@ body.tk-open #toasts{z-index:70}
     <h1 class="j">보보 <span>타운</span></h1>
     <p>말하면 기록되고, 기록하면 마을이 자라요.<br>친구들과 함께 몸을 아는 힘을 키워요.</p>
     <div id="iSetup">
-      <div class="mut" style="font:700 12px/1 var(--fp);margin:4px 0 8px">마을에서 쓸 이름</div>
+      <label class="nm-lbl" for="iNick">마을에서 쓸 이름</label>
+      <div class="nm-in"><input id="iNick" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="이름이나 별명을 써 줘요"><button type="button" id="iDice" aria-label="이름 추천 받기">추천</button></div>
+      <div class="nm-msg" id="iNickMsg">진짜 이름 대신 별명을 써도 좋아요 · 8글자까지</div>
       <div class="namebox" id="iNames"></div>
       <div class="tints" id="iTints"></div>
     </div>
@@ -2031,6 +2063,7 @@ const hhmm = t => { const d = new Date(t); return `${String(d.getHours()).padSta
 const A = n => (window.__A && window.__A[n]) || ('a/' + n + '.webp');
 
 const ICON = {
+  help:'<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.2-2.6 4" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.3" fill="currentColor"/>',
   full:'<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
   unfull:'<path d="M9 4v3.5A1.5 1.5 0 0 1 7.5 9H4M20 9h-3.5A1.5 1.5 0 0 1 15 7.5V4M15 20v-3.5a1.5 1.5 0 0 1 1.5-1.5H20M4 15h3.5A1.5 1.5 0 0 1 9 16.5V20" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
   sit:'<circle cx="10" cy="4.5" r="2.2" fill="currentColor"/><path d="M9.5 8v6h6l1.5 6M9.5 11.5h4M4 14h3M5.5 14v6M18.5 14v6M4 14h16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -2219,7 +2252,7 @@ function loadTex(n, srgb) { return new Promise(res => { new THREE.TextureLoader(
 async function init3D(onProgress = () => {}) {
   const view = $('#view');
   R3 = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false});
-  R3.setPixelRatio(window.__PR || (LITE ? .5 : Math.min(devicePixelRatio, IS_MOBILE ? 1.6 : 2))); R3.setSize(innerWidth, innerHeight);
+  R3.setPixelRatio(window.__PR || (LITE ? .5 : Math.min(devicePixelRatio, IS_MOBILE ? 2 : 2.25))); R3.setSize(innerWidth, innerHeight);
   R3.outputColorSpace = THREE.SRGBColorSpace; R3.toneMapping = THREE.AgXToneMapping || THREE.ACESFilmicToneMapping; R3.toneMappingExposure = 1.05;
   R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap;
   view.prepend(R3.domElement); R3.domElement.id = 'cv'; R3.setClearColor(0xcfe6c4, 1);
@@ -2228,7 +2261,7 @@ async function init3D(onProgress = () => {}) {
   CAM = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, .1, 200);
   // 화질: 안티에일리어싱된 HDR 버퍼 + 앰비언트 오클루전(GTAO)으로 렌더 그림처럼 틈과 모서리에 부드러운 그늘
   if (!LITE) {
-    const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, {type: THREE.HalfFloatType, samples: IS_MOBILE ? 2 : 4});
+    const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, {type: THREE.HalfFloatType, samples: 4});
     COMP = new EffectComposer(R3, rt); COMP.setPixelRatio(R3.getPixelRatio()); COMP.setSize(innerWidth, innerHeight);
     COMP.addPass(new RenderPass(SCN, CAM));
     AO = new GTAOPass(SCN, CAM, innerWidth, innerHeight);
@@ -5338,7 +5371,7 @@ function palAuto() { const h = new Date().getHours(); return h >= 6 && h < 16 ? 
 
 // ---------- 후처리: 블룸 · 미니어처 심도(틸트시프트) · 색감 ----------
 const TiltShader = {
-  uniforms: {tDiffuse: {value: null}, res: {value: new THREE.Vector2(1, 1)}, focus: {value: .55}, band: {value: .16}, amount: {value: 1}},
+  uniforms: {tDiffuse: {value: null}, res: {value: new THREE.Vector2(1, 1)}, focus: {value: .55}, band: {value: .26}, amount: {value: 1}},
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res; uniform float focus, band, amount; varying vec2 vUv;
     void main(){ float d = abs(vUv.y - focus); float b = smoothstep(band, band + .32, d) * amount; vec4 c = texture2D(tDiffuse, vUv);
@@ -5348,10 +5381,13 @@ const TiltShader = {
       gl_FragColor = acc / w; }`,
 };
 const GradeShader = {
-  uniforms: {tDiffuse: {value: null}, warm: {value: .25}, sat: {value: 1.16}, vig: {value: .3}},
+  uniforms: {tDiffuse: {value: null}, warm: {value: .25}, sat: {value: 1.16}, vig: {value: .3}, px: {value: new THREE.Vector2(1 / 1280, 1 / 720)}, sharp: {value: .4}},
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float warm, sat, vig; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float warm, sat, vig, sharp; uniform vec2 px; varying vec2 vUv;
     void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb;
+      // v17.3 선명하게: 가장자리만 살짝 또렷하게 (언샵 마스크)
+      vec3 nb = texture2D(tDiffuse, vUv + vec2(px.x, 0.)).rgb + texture2D(tDiffuse, vUv - vec2(px.x, 0.)).rgb + texture2D(tDiffuse, vUv + vec2(0., px.y)).rgb + texture2D(tDiffuse, vUv - vec2(0., px.y)).rgb;
+      col = clamp(col + (col - nb * .25) * sharp, 0., 1.);
       col = mix(col, col * vec3(1.05, 1.0, .93), warm); float l = dot(col, vec3(.299, .587, .114)); col = mix(vec3(l), col, sat);
       col = mix(col, col * col * (3. - 2. * col), .32);
       float v = smoothstep(1.05, .32, length((vUv - .5) * vec2(1.15, 1.))); col *= mix(1., v, vig);
@@ -5363,8 +5399,8 @@ function setupPost() {
   const out = COMP.passes[COMP.passes.length - 1]; COMP.removePass(out);
   const s = IS_MOBILE ? .5 : .6; WQ.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth * s, innerHeight * s), .15, .5, .9); COMP.addPass(WQ.bloom);
   WQ.tilt = new ShaderPass(TiltShader); WQ.tilt.uniforms.res.value.set(innerWidth, innerHeight); COMP.addPass(WQ.tilt);
-  COMP.addPass(out); WQ.grade = new ShaderPass(GradeShader); COMP.addPass(WQ.grade);
-  addEventListener('resize', () => { WQ.tilt.uniforms.res.value.set(innerWidth, innerHeight); WQ.bloom.setSize(innerWidth * s, innerHeight * s); });
+  COMP.addPass(out); WQ.grade = new ShaderPass(GradeShader); COMP.addPass(WQ.grade); { const pr = R3.getPixelRatio(); WQ.grade.uniforms.px.value.set(1 / (innerWidth * pr), 1 / (innerHeight * pr)); WQ.grade.uniforms.sharp.value = IS_MOBILE ? .32 : .42; }
+  addEventListener('resize', () => { const pr = R3.getPixelRatio(); WQ.grade.uniforms.px.value.set(1 / (innerWidth * pr), 1 / (innerHeight * pr)); WQ.tilt.uniforms.res.value.set(innerWidth, innerHeight); WQ.bloom.setSize(innerWidth * s, innerHeight * s); });
 }
 
 // ---------- 등불 · 창문 재질 찾기, 밤 불빛 ----------
@@ -5451,7 +5487,7 @@ function pondWater() {
 function worldTick(dt, t) {
   WQ.time.value = t;
   if (MOTES) MOTES.material.uniforms.uO.value.copy(CAMS.target);
-  if (WQ.tilt) { WQ.tilt.uniforms.amount.value = clamp(1.25 - CAMS.dist / 40, .35, 1.05); }
+  if (WQ.tilt) { WQ.tilt.uniforms.amount.value = clamp(.75 - CAMS.dist / 60, .12, .5); }
   if (WQ.flag) WQ.flag.rotation.y = Math.sin(t * 1.3) * .25;
   lampTick(dt); spotTick(dt); buddyTick(dt, t); hamTick(dt, t); gfxTick(dt, t);
 }
@@ -8294,11 +8330,11 @@ document.addEventListener('visibilitychange', () => SND.suspend(document.hidden)
 const PERF = {acc: 0, n: 0, warm: 4, hold: 0, good: 0, bad: 0, lvl: 0, max: 1, min: .7, pr: 1, hist: []};
 // 단계: 0 최고 → 1 그늘 샘플 절반 → 2 해상도 ↓ → 3 그늘 끄기 → 4 해상도 더 ↓ → 5 빛번짐·심도 끄기 + 그림자 지도 줄이기
 function perfInit() {
-  PERF.max = R3.getPixelRatio(); PERF.pr = PERF.max; PERF.min = Math.min(PERF.max, IS_MOBILE ? .75 : .85);
+  PERF.max = R3.getPixelRatio(); PERF.pr = PERF.max; PERF.min = Math.min(PERF.max, 1); // v17.3 선명하게: 해상도는 1배 아래로 안 내림
   try { const s = +localStorage.getItem('miriPerf'); if (s > 0 && s <= 5) for (let i = 0; i < s; i++) perfDown(true); } catch (e) {}
   try { R3.compile(SCN, CAM); } catch (e) {} // 처음 보는 물체에서 멈칫하지 않게 셰이더 미리 만들기
 }
-function perfSetPR(pr) { pr = Math.max(PERF.min, Math.min(PERF.max, pr)); if (Math.abs(pr - PERF.pr) < .01) return; PERF.pr = pr; R3.setPixelRatio(pr); R3.setSize(innerWidth, innerHeight); if (COMP) { COMP.setPixelRatio(pr); COMP.setSize(innerWidth, innerHeight); } }
+function perfSetPR(pr) { pr = Math.max(PERF.min, Math.min(PERF.max, pr)); if (Math.abs(pr - PERF.pr) < .01) return; PERF.pr = pr; R3.setPixelRatio(pr); R3.setSize(innerWidth, innerHeight); if (COMP) { COMP.setPixelRatio(pr); COMP.setSize(innerWidth, innerHeight); } if (typeof WQ !== 'undefined' && WQ.grade) WQ.grade.uniforms.px.value.set(1 / (innerWidth * pr), 1 / (innerHeight * pr)); }
 function perfApply() {
   // v15: 셰이더를 다시 만들게 하는 설정(그늘 샘플 수)은 바꾸지 않음 → 단계가 바뀔 때 멈칫하지 않게
   const L = PERF.lvl;
@@ -8928,7 +8964,7 @@ async function tkModels() {
 }
 async function tkSkinModel(sk) {
   TK.anim = TK.anim || {};
-  if (sk === 'cat' || sk === 'goggle') { if (!TK.anim[sk]) { try { TK.anim[sk] = prepAnimSkin(await loadGLB('skin_' + sk + '_anim')); } catch (e) { console.warn('anim skin', e); TK.anim[sk] = null; } } if (TK.anim[sk]) return {src: TK.anim[sk], kind: 'anim'}; }
+  if (sk === 'cat' || sk === 'goggle') { if (!TK.anim[sk]) { try { TK.anim[sk] = prepAnimSkin(await loadGLB('skin_' + sk)); } catch (e) { console.warn('anim skin', e); TK.anim[sk] = null; } } if (TK.anim[sk]) return {src: TK.anim[sk], kind: 'anim'}; }
   if (sk === 'ring') { if (typeof loadSkins === 'function' && !MODELS.skin_ring) await loadSkins(); const g = charModel('miri', '', S.tint || 'mint', 'ring'); return {src: g, kind: 'town'}; }
   return {src: TK.models.seat, kind: 'seat'};
 }
@@ -9280,6 +9316,66 @@ async function orboInto(dyn) {
   return {led, dev: d};
 }
 
+// ---------- v17.3 처음 온 친구를 위한 튜토리얼 ----------
+// 화면을 막지 않는 안내: 짚어 주는 곳만 밝게, 나머지는 살짝 어둡게. 직접 해 보면 저절로 다음 단계로.
+const TUT = {on: false, i: 0, raf: 0, start: null};
+const tutTouch = () => matchMedia('(pointer:coarse)').matches;
+const TUT_STEPS = [
+  {k: 'move', t: '먼저 걸어 볼까요?', d: () => tutTouch() ? '왼쪽 아래 동그라미를 끌면 걸어요. 끝까지 밀면 달려요. 땅을 톡 눌러도 그곳으로 가요.' : '방향키나 W·A·S·D로 걸어요. Shift를 누르면 달려요. 땅을 눌러도 그곳으로 가요.',
+    el: () => tutTouch() ? $('.vl-joy') : null, done: () => TUT.start && ME && Math.hypot(ME.x - TUT.start[0], ME.y - TUT.start[1]) > 2.2, keys: true},
+  {k: 'buddy', t: '단짝 보보를 만나요', d: '옆을 졸졸 따라오는 친구가 보보예요. 보보를 누르면 쓰다듬기·간식·춤·숨바꼭질을 할 수 있어요.',
+    pt: () => BD && BD.ch ? toScreen(BD.ch.x, BD.ch.y, BD.ch.z + .35) : null, r: 54, done: () => !!(BD && BD.wheel)},
+  {k: 'place', t: '건물에 가 보기', d: '건물 위 이름표를 누르면 그곳으로 걸어가요. 가까이 가면 아래에 "들어가기" 버튼이 생겨요.',
+    el: () => tutPlate()},
+  {k: 'talk', t: '보보톡으로 이야기하기', d: '가운데 보보톡을 누르면 캡슐 속 보보와 이야기해요. 먹은 것·혈당·기분을 말하면 기록장에 저절로 적혀요.', el: () => $('#dChat')},
+  {k: 'dock', t: '아래 버튼 모음', d: '기록장(오늘 일지·그림책), 친구(친구 서버), 뽑기(캡슐 정원), 모험(보보 봉우리)을 여기서 열어요.', el: () => $('#dock')},
+  {k: 'help', t: '몸이 이상할 땐 도움 버튼', d: '어지럽거나 손이 떨리면 빨간 도움 버튼을 눌러요. 선생님께 보여 줄 도움 카드가 바로 열려요.', el: () => $('#rHelp')},
+];
+function tutPlate() { let best = null, bd = 1e9; document.querySelectorAll('#plates .plate').forEach(p => { if (p.style.display === 'none' || p.classList.contains('under-hud')) return; const r = p.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 140) return; const d = Math.hypot(r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2); if (d < bd) { bd = d; best = p.querySelector('.pn') || p; } }); return best; }
+function tutStart(force) {
+  if (TUT.on || (!force && S.tut)) return; TUT.on = true; TUT.i = 0; $('#coach')?.remove();
+  let v = $('#tut'); if (!v) { v = h('div', '', ''); v.id = 'tut'; document.body.appendChild(v); }
+  v.innerHTML = `<div class="tut-hole" id="tutHole"></div><div class="tut-card glass" id="tutCard" role="dialog" aria-live="polite"><div class="tut-hd"><img src="${faceImg(curSkin())}" alt=""><div><small>처음 왔다면 · <span id="tutNo"></span></small><b class="j" id="tutT"></b></div></div><p id="tutD"></p><div class="tut-keys" id="tutKeys" hidden><span>↑</span><span>←</span><span>↓</span><span>→</span><em>또는</em><span>W</span><span>A</span><span>S</span><span>D</span></div><div class="tut-ft"><div class="tut-dots" id="tutDots"></div><button class="tut-skip" id="tutSkip">건너뛰기</button><button class="tut-next" id="tutNext">다음</button></div></div>`;
+  v.classList.add('on'); $('#tutSkip').onclick = () => tutEnd(true); $('#tutNext').onclick = () => tutGo(TUT.i + 1);
+  tutGo(0); cancelAnimationFrame(TUT.raf); TUT.raf = requestAnimationFrame(tutTick);
+}
+function tutGo(i) {
+  if (i >= TUT_STEPS.length) return tutEnd(false);
+  TUT.i = i; const s = TUT_STEPS[i]; if (s.k === 'move' && ME) TUT.start = [ME.x, ME.y]; TUT.doneT = 0;
+  $('#tutNo').textContent = `${i + 1} / ${TUT_STEPS.length}`; $('#tutT').textContent = s.t; $('#tutD').textContent = typeof s.d === 'function' ? s.d() : s.d;
+  $('#tutKeys').hidden = !(s.keys && !tutTouch()); $('#tutNext').textContent = i === TUT_STEPS.length - 1 ? '시작하기' : '다음';
+  $('#tutDots').innerHTML = TUT_STEPS.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'ok' : ''}"></i>`).join('');
+  const c = $('#tutCard'); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); SND.sfx('tap');
+  if (s.k === 'buddy' && BD && BD.ch) BD.ch.say('나 여기 있어! 눌러 봐!', 3000);
+}
+function tutRect(s) {
+  if (s.pt) { const p = s.pt(); if (!p || !p[2]) return null; const r = s.r || 50; return {left: p[0] - r, top: p[1] - r, width: r * 2, height: r * 2, round: true}; }
+  const e = s.el && s.el(); if (!e) return null; const r = e.getBoundingClientRect(); if (r.width < 2) return null; const pad = 8; return {left: r.left - pad, top: r.top - pad, width: r.width + pad * 2, height: r.height + pad * 2, round: r.width < 90 && Math.abs(r.width - r.height) < 20};
+}
+function tutTick() {
+  if (!TUT.on) return; TUT.raf = requestAnimationFrame(tutTick);
+  const s = TUT_STEPS[TUT.i], hole = $('#tutHole'), card = $('#tutCard'); if (!hole || !card) return;
+  const r = tutRect(s);
+  if (r) { hole.hidden = false; Object.assign(hole.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: r.round ? '50%' : '22px'}); }
+  else hole.hidden = true;
+  // 카드는 짚는 곳과 겹치지 않게 위/아래로
+  const cw = card.offsetWidth, ch = card.offsetHeight, W = innerWidth, H = innerHeight; let x = W / 2 - cw / 2, y = H * .5 - ch / 2;
+  if (r) { const below = r.top + r.height + 14, above = r.top - ch - 14; y = r.top + r.height / 2 > H * .5 ? (above > 10 ? above : 10) : Math.min(below, H - ch - 10); x = Math.max(12, Math.min(W - cw - 12, r.left + r.width / 2 - cw / 2)); }
+  else y = Math.min(H - ch - 150, H * .22);
+  card.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+  // 직접 해 보면 다음으로
+  if (s.done && s.done()) { TUT.doneT += 1 / 60; if (TUT.doneT > .5) { SND.sfx('chime'); const n = TUT.i + 1; TUT.doneT = -99; setTimeout(() => TUT.on && TUT.i === n - 1 && tutGo(n), 400); } }
+}
+function tutEnd(skip) {
+  TUT.on = false; cancelAnimationFrame(TUT.raf); const v = $('#tut'); if (v) { v.classList.remove('on'); setTimeout(() => v.innerHTML = '', 300); }
+  const first = !S.tut; S.tut = 1; save();
+  if (!skip && first) { addTokens(2, 'tutorial'); toast('튜토리얼 완료! 토큰 2개를 받았어요', 'coin', '#f2b84b'); if (BD && BD.ch) BD.ch.say('이제 같이 놀자!', 3000); }
+  else if (skip) toast('언제든 왼쪽 ? 버튼으로 다시 볼 수 있어요', 'star');
+}
+function tutInit() {
+  const q = $('#qtools'); if (q && !$('#qTut')) { q.insertAdjacentHTML('beforeend', `<button class="glass" id="qTut" aria-label="튜토리얼 다시 보기">${ic('help')}</button>`); $('#qTut').onclick = () => { SND.sfx('tap'); tutStart(true); }; }
+}
+
 // ---------- 시작 ----------
 function fillIcons() {
   $('#rQuest').insertAdjacentHTML('afterbegin', ic('list')); $('#rQuest').style.color = '#f0a733';
@@ -9308,28 +9404,42 @@ function bindUI() {
   $('#me').onclick = openProfile; $('#me').setAttribute('role', 'button'); $('#me').tabIndex = 0; $('#me').onkeydown = e => { if (e.key === 'Enter') openProfile(); };
   $('#body').onclick = bodyInfo; $('#body').onkeydown = e => { if (e.key === 'Enter') bodyInfo(); };
 }
+// v17.3: 이름은 직접 쓰기 (추천 이름은 눌러서 채우기만)
+function cleanNick(raw) {
+  let t = String(raw || '').replace(/[\u0000-\u001f\u200b-\u200f\ufeff<>"'`\\/{}\[\]=;:]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
+  if (!t) return {err: '이름을 한 글자 이상 써 줘요'};
+  if (/\d{3,}/.test(t)) return {err: '숫자는 2개까지만 쓸 수 있어요 (전화번호 같은 건 비밀!)'};
+  if (typeof SRV_BAD !== 'undefined' && SRV_BAD.some(w => t.includes(w))) return {err: '다른 이름으로 써 볼까요? 친구가 속상할 수 있는 말이에요'};
+  if (/[가-힣]{2,}(초등학교|학교|아파트)/.test(t)) return {err: '학교나 사는 곳은 이름에 쓰지 않아요'};
+  return {nick: t};
+}
 function intro(ready) {
-  const box = $('#iNames'); const opts = [];
-  const mk = () => { const a = pick(NICK_A), b = pick(NICK_B); return a + ' ' + b; };
-  const first = S.nick || '하린'; const set = new Set([first]); while (set.size < 5) set.add(mk());
-  let nick = first, tint = S.tint;
-  box.innerHTML = [...set].map(n => `<button class="chip ${n === nick ? 'on' : ''}" data-n="${esc(n)}">${esc(n)}</button>`).join('');
-  box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { box.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); b.classList.add('on'); nick = b.dataset.n; });
+  const box = $('#iNames'), inp = $('#iNick'), msg = $('#iNickMsg');
+  const mk = () => { const a = pick(NICK_A), b = pick(NICK_B); return (a + b).slice(0, 8); };
+  const sugg = () => { const set = new Set(); while (set.size < 3) set.add(mk()); box.innerHTML = '<span class="nm-sug">추천</span>' + [...set].map(n => `<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join(''); box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { inp.value = b.dataset.n; check(); SND.sfx('tap'); }); };
+  let nick = S.nick || '', tint = S.tint;
+  inp.value = nick; sugg();
+  const check = () => { const r = cleanNick(inp.value); msg.classList.toggle('err', !!r.err && inp.value.trim() !== ''); msg.textContent = r.err && inp.value.trim() ? r.err : '진짜 이름 대신 별명을 써도 좋아요 · 8글자까지'; nick = r.nick || ''; $('#iGo').classList.toggle('need', !nick); return !!r.nick; };
+  inp.addEventListener('input', check); $('#iDice').onclick = () => { sugg(); SND.sfx('pop'); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!$('#iGo').disabled) $('#iGo').click(); } });
+  check();
   $('#iTints').innerHTML = TINTS.map(t => `<button style="background:${t.c}" data-t="${t.id}" class="${t.id === tint ? 'on' : ''}" aria-label="${t.id}"></button>`).join('');
   $$('#iTints button').forEach(b => b.onclick = () => { $$('#iTints button').forEach(x => x.classList.remove('on')); b.classList.add('on'); tint = b.dataset.t; $('#intro .logo img').src = miriImg(tint); });
   $('#intro .logo img').src = miriImg(tint);
   $('#iGo').onclick = () => {
+    if (!check()) { msg.classList.add('err'); msg.textContent = inp.value.trim() ? msg.textContent : '마을에서 쓸 이름을 먼저 써 줘요'; inp.focus(); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); SND.sfx('close'); return; }
     S.nick = nick; S.tint = tint; save(); renderHUD(); ME.tint = tint; ME.label = nick; ME.look(); SND.kick();
     presenceSet({nick, tint});
     $('#intro').classList.add('out'); setTimeout(() => $('#intro').remove(), 700);
     focusOn(TOWN.P0[0] - .4, TOWN.P0[1] - 2.4, innerWidth < 760 ? 13.5 : 11.5); CAMS.tTheta = THREE.MathUtils.degToRad(34); CAMS.tPhi = .64; followMe = true;
     setTimeout(() => { ME._wave = 1.6; ME.say(`안녕! 나는 ${nick}. 오늘도 보보랑 마을 한 바퀴!`, 4200); }, 1200);
-    if (!S.chat.some(m => m.me)) setTimeout(() => { const c = h('div', '', `<b class="j">보보에게 말해 봐요</b><span>먹은 것, 혈당, 놀이를 말하면 기록장에 저절로 적혀요</span>`); c.id = 'coach'; document.body.appendChild(c); }, 2600);
+    if (!S.tut) setTimeout(() => tutStart(), 1900);
+    else if (!S.chat.some(m => m.me)) setTimeout(() => { const c = h('div', '', `<b class="j">보보에게 말해 봐요</b><span>먹은 것, 혈당, 놀이를 말하면 기록장에 저절로 적혀요</span>`); c.id = 'coach'; document.body.appendChild(c); }, 2600);
   };
 }
 async function boot() {
   newDay(); fillIcons(); renderHUD(); renderBody(); setInterval(renderBody, 60000);
-  bindUI(); bindChat(); featuresInit(); try { mpBar(); } catch (e) {} intro();
+  bindUI(); bindChat(); featuresInit(); try { tutInit(); } catch (e) {} try { mpBar(); } catch (e) {} intro();
   const prog = k => { $('#iLoad').style.width = Math.round(k * 100) + '%'; };
   try { await init3D(prog); } catch (e) { console.error(e); $('#iMsg').textContent = '3D 마을을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
   worldInit(); buildGraph(); buildPlates(); bindView(); buildWalkMap(); worldAfterWalk();
@@ -9345,7 +9455,7 @@ async function boot() {
   comState(); renderGoalChip();
   lightUpNet().then(() => { initCommunity(); $('#iMsg').textContent = ROOM ? '준비됐어요! 같은 링크를 연 친구와 함께 놀 수 있어요.' : '준비됐어요!'; });
   lightUpVoice();
-  Object.assign(window, {TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand});
+  Object.assign(window, {TUT, tutStart, tutGo, tutEnd, TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand});
   Object.defineProperty(window, 'S', {get: () => S, configurable: true}); Object.defineProperty(window, 'CHARS', {get: () => CHARS, configurable: true});
   window.__ready = true;
 }
