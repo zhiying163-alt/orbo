@@ -1,3 +1,4 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff4e6"><script src="orbo-config.js"></script></head><body>
 <title>보보 타운</title>
 
 <style>@font-face{font-family:'Pretendard Variable';font-weight:45 920;font-display:swap;src:url(a/pretendard.woff2) format('woff2-variations')}
@@ -1787,6 +1788,8 @@ body.tk-open #toasts{z-index:70}
 .tut-dots{display:flex;gap:5px;margin-right:auto}.tut-dots i{width:7px;height:7px;border-radius:50%;background:var(--line2)}.tut-dots i.ok{background:var(--mint)}.tut-dots i.on{width:18px;border-radius:9px;background:var(--mintD)}
 .tut-skip{padding:9px 12px;border-radius:14px;font:700 13px/1 var(--fp);color:var(--ink3)}
 .tut-next{padding:10px 18px;border-radius:14px;background:var(--mint);color:#fff;font:700 13.5px/1 var(--fp);box-shadow:0 8px 16px -8px rgba(47,154,120,.7)}
+
+.ai-note a{color:var(--mintD);font-weight:700;text-decoration:underline}
 </style>
 <div id="view"><div id="plates"></div></div>
 
@@ -6048,11 +6051,17 @@ function syncPeers(list) {
   refreshHub('friends');
 }
 async function lightUpNet() {
-  if (!window.claude || !claude.use) return;
-  const use = n => claude.use(n).catch(() => null);
-  const [u, db, room, smp] = await Promise.all([use('user'), use('db'), use('room'), use('sample')]);
-  USER = u; SAMPLE = smp;
-  if (USER) ME_ID = await USER.id().catch(() => null);
+  let db = null, room = null;
+  if (window.claude && claude.use) {
+    const use = n => claude.use(n).catch(() => null);
+    const [u, d, r, smp] = await Promise.all([use('user'), use('db'), use('room'), use('sample')]);
+    USER = u; SAMPLE = smp; db = d; room = r; NET_KIND = 'claude';
+    if (USER) ME_ID = await USER.id().catch(() => null);
+  } else {
+    // v17.4 깃허브(일반 웹): Supabase 친구 서버 (설정이 있을 때만)
+    try { const r = await lightUpSB(); if (r) { ME_ID = r.uid; db = r.db; room = r.room; NET_KIND = 'sb'; } } catch (e) { console.warn('친구 서버 연결 실패', e); }
+    if (!db) return;
+  }
   ROOM = room;
   if (ROOM) {
     try {
@@ -6063,7 +6072,7 @@ async function lightUpNet() {
     } catch (e) { ROOM = null; }
   }
   DB = db;
-  if (DB && ME_ID) {
+  if (DB && ME_ID && NET_KIND === 'claude') {
     try {
       const snap = await DB.doc('data/users/' + ME_ID + '/state').get();
       const data = snap && snap.exists && snap.data();
@@ -6073,6 +6082,80 @@ async function lightUpNet() {
   }
 }
 
+
+// ---------- v17.4 깃허브 웹사이트용 친구 서버 (Supabase) ----------
+// Claude 링크로 열면 지금처럼 Claude의 db·room을 쓰고, 깃허브(일반 웹)로 열면 Supabase로 같은 일을 해요.
+// - 친구 코드로 추가, 친구 신청 목록, 친구 프로필, 응원 카드, 방명록, 이번 주 함께 목표, 마을에서 같이 놀기(접속·빠른 대화·모험 초대)
+// - 자유 글쓰기 친구 서버(채팅)는 열린 웹에서는 예시로만 (안전)
+// 설정: 같은 폴더의 orbo-config.js 에 window.ORBO_SB = {url, key} (key는 공개용 anon key)
+let NET_KIND = null; // 'claude' | 'sb' | null
+const SB = {c: null};
+const SB_ALLOW = /^(profiles|contrib|mail|posts|reports)(\/[^/]+)?$|^guest\/[^/]+\/notes(\/[^/]+)?$/;
+function sbLoad(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+async function lightUpSB() {
+  const cfg = window.ORBO_SB; if (!cfg || !cfg.url || !cfg.key) return null;
+  if (!window.supabase) await sbLoad('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');
+  const sb = window.supabase.createClient(cfg.url, cfg.key, {auth: {persistSession: true, storageKey: 'orbo-auth', autoRefreshToken: true}, realtime: {params: {eventsPerSecond: 12}}});
+  let {data: {session}} = await sb.auth.getSession();
+  if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
+  SB.c = sb; return {uid: session.user.id, db: sbDB(sb), room: sbRoom(sb, session.user.id)};
+}
+// Firestore 비슷한 모양(doc/collection/where/orderBy/limit/get/onSnapshot/add/set/update/delete)을 'docs' 표 하나로
+function sbDB(sb) {
+  const T = 'docs', split = p => { const i = p.lastIndexOf('/'); return [p.slice(0, i), p.slice(i + 1)]; };
+  const deny = () => Promise.reject(Object.assign(new Error('이 웹사이트에서는 쓰지 않는 기능이에요'), {code: 'not_allowed'}));
+  const snapDoc = (row, path) => ({id: row ? row.id : split(path)[1], exists: !!row, data: () => row ? row.data : undefined});
+  const deep = (a, b) => { const o = {...(a || {})}; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a && typeof a[k] === 'object' && !Array.isArray(a[k]) ? {...a[k], ...b[k]} : b[k]; return o; };
+  const live = (filter, fetch, cb, err) => { let t = 0, dead = false; const run = () => fetch().then(r => !dead && cb(r)).catch(e => err && err(e)); run();
+    const ch = sb.channel('db_' + Math.random().toString(36).slice(2)).on('postgres_changes', {event: '*', schema: 'public', table: T, filter}, () => { clearTimeout(t); t = setTimeout(run, 250); }).subscribe();
+    return () => { dead = true; sb.removeChannel(ch); }; };
+  function doc(path) {
+    const [col, id] = split(path), ok = SB_ALLOW.test(path);
+    const get = async () => { if (!ok) return snapDoc(null, path); const {data, error} = await sb.from(T).select('id,data').eq('path', path).maybeSingle(); if (error) throw error; return snapDoc(data, path); };
+    return {id,
+      get,
+      set: async d => { if (!ok) return deny(); const {error} = await sb.from(T).upsert({path, col, id, data: d, at: new Date().toISOString()}); if (error) throw error; },
+      update: async d => { if (!ok) return deny(); const cur = await get(); if (!cur.exists) throw Object.assign(new Error('no doc'), {code: 'not_found'}); const {error} = await sb.from(T).update({data: deep(cur.data(), d), at: new Date().toISOString()}).eq('path', path); if (error) throw error; },
+      delete: async () => { if (!ok) return deny(); const {error} = await sb.from(T).delete().eq('path', path); if (error) throw error; },
+      onSnapshot: (cb, err) => ok ? live(`path=eq.${path}`, get, cb, err) : () => {}};
+  }
+  function collection(col, q = {w: [], o: null, n: 200}) {
+    const ok = SB_ALLOW.test(col + '/x');
+    const fetch = async () => { if (!ok) return {docs: [], size: 0, empty: true};
+      let r = sb.from(T).select('id,data').eq('col', col);
+      for (const [f, v] of q.w) r = r.eq(`data->>${f}`, String(v));
+      if (q.o) r = r.order(`data->${q.o[0]}`, {ascending: q.o[1] !== 'desc'});
+      const {data, error} = await r.limit(q.n); if (error) throw error; const docs = (data || []).map(x => snapDoc(x)); return {docs, size: docs.length, empty: !docs.length}; };
+    return {
+      where: (f, op, v) => collection(col, {...q, w: [...q.w, [f, v]]}),
+      orderBy: (f, dir) => collection(col, {...q, o: [f, dir]}),
+      limit: n => collection(col, {...q, n}),
+      get: fetch,
+      onSnapshot: (cb, err) => ok ? live(`col=eq.${col}`, fetch, cb, err) : (setTimeout(() => cb({docs: [], size: 0, empty: true}), 0), () => {}),
+      add: async d => { if (!ok) return deny(); const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/-/g, '').slice(0, 20); const {error} = await sb.from(T).insert({path: col + '/' + id, col, id, data: d}); if (error) throw error; return {id}; },
+      doc: id => doc(col + '/' + id)};
+  }
+  return {doc, collection};
+}
+// Claude room과 같은 모양: presence / onPeers / emit / on
+function sbRoom(sb, uid) {
+  const me = 'p' + Math.random().toString(36).slice(2, 10), H = {}; let peersCb = null, state = {}, ready = false, tT = 0, lastT = 0;
+  const ch = sb.channel('orbo-town', {config: {presence: {key: me}, broadcast: {self: false}}});
+  const peers = () => Object.entries(ch.presenceState()).map(([k, arr]) => { const a = arr[arr.length - 1] || {}; return {peer: k, isMe: k === me, kind: 'viewer', by: a.by || null, presence: a.p || {}}; });
+  ch.on('presence', {event: 'sync'}, () => peersCb && peersCb({peers: peers()}));
+  ch.on('broadcast', {event: 'm'}, ({payload}) => { const f = payload && H[payload.t]; if (f) try { f({peer: payload.peer, data: payload.d}); } catch (e) {} });
+  const track = () => { if (!ready) return; const n = Date.now(), gap = 220 - (n - lastT); clearTimeout(tT); if (gap > 0) { tT = setTimeout(track, gap); return; } lastT = n; ch.track({p: state, by: uid}).catch(() => {}); };
+  setTimeout(() => ch.subscribe(st => { if (st === 'SUBSCRIBED') { ready = true; track(); } }), 30);
+  addEventListener('pagehide', () => { try { ch.untrack(); sb.removeChannel(ch); } catch (e) {} });
+  return {
+    presence: p => { Object.assign(state, p); track(); return Promise.resolve(); },
+    onPeers: cb => { peersCb = cb; },
+    emit: (t, d) => ready ? ch.send({type: 'broadcast', event: 'm', payload: {t, d, peer: me}}).then(() => {}) : Promise.resolve(),
+    on: (t, f) => { H[t] = f; },
+  };
+}
+// 깃허브에서 보보톡을 열면 진짜 AI는 Claude 링크에서 된다고 안내
+const CLAUDE_LINK = 'https://claude.ai/artifact/WHEuBieaihfoK8VY73r4WK';
 
 // ---------- v15: 같이 놀기 — 실시간 위치, 친구 보보, 정해진 말(빠른 대화), 모험 초대, 친구 신청 ----------
 // 위치·말·초대는 room의 presence(접속한 사람 모두 볼 수 있는 내 상태)로 보내요. 저장되지 않고, 나가면 사라져요.
@@ -6174,7 +6257,7 @@ async function mpLoadReqs() {
   return MP.reqs;
 }
 function mpFriendsExtra() { // 친구 탭 위쪽에 붙는 부분
-  const reqs = MP.reqs || [], online = new Map(); for (const [peer, p] of PEERS) if (p.uid) online.set(p.uid, peer);
+  const reqs = (MP.reqs || []).filter(r => !(S.fr || []).includes(r.uid)), online = new Map(); for (const [peer, p] of PEERS) if (p.uid) online.set(p.uid, peer);
   const fr = (S.fr || []).filter(u => online.has(u));
   return `${reqs.length ? `<h3 class="sec">친구 신청 <small>나를 친구로 추가했어요</small></h3><div class="list">${reqs.map(r => `<div class="row">${avatar(r.tint, 40)}<span class="rt"><b>${esc(clean(r.nick))}</b><span>Lv.${r.lv || 1} · 코드 ${esc(r.code || '')}</span></span><button class="btn sm lemon" data-addu="${esc(r.uid)}">${ic('plus')}나도 추가</button></div>`).join('')}</div>` : ''}
     ${fr.length ? `<h3 class="sec">지금 접속한 내 친구 <small>${fr.length}명</small></h3><div class="list">${fr.map(u => { const peer = online.get(u), p = PEERS.get(peer); return `<div class="row on">${avatar(p.tint, 40)}<span class="rt"><b>♥ ${esc(p.nick)}</b><span>${p.scene === 'raid' ? '모험 중' : '마을에 있어요'}</span></span><button class="btn sm" data-warp="${peer}">${ic('star')}가기</button><button class="btn sm coral" data-inv="${peer}">${ic('flag')}모험 초대</button></div>`; }).join('')}</div>` : ''}`;
@@ -7745,6 +7828,8 @@ function propPlay(o) {
   if (k === 'cap') { o.userData.open = !o.userData.open; const top = o.children[0]; o.userData.pa = {t: 0, d: .6, fn: (m, q) => { const e = o.userData.open ? q : 1 - q; top.position.y = e * .06; top.rotation.z = e * .9; m.position.y = p0.y + Math.sin(q * Math.PI) * .05; }}; if (o.userData.open) { pbConfetti(o.position.clone().add(new THREE.Vector3(0, .1, 0)), 16); toast('캡슐 속에서 작은 행운이 나왔어요!', 'capsule', '#f0a35f'); } }
 }
 
+// v17.4 친구 서버(자유 글 채팅)는 Claude 링크에서만 실제로, 깃허브에선 예시
+const SRVDB = () => NET_KIND === 'sb' ? null : DB;
 // ---------- 보보 타운 친구 서버: 1형 당뇨 어린이들이 함께 이야기하는 곳 ----------
 // 채널별 메시지는 db(srv/<채널>/msgs), 지금 쓰는 중 표시는 room('srv'), 보보 대답은 Claude(sample)
 const SRV_CH = [
@@ -7897,7 +7982,7 @@ function srvSide() {
     <nav class="srv-chs">${SRV_CH.map(c => { const u = srvUnread(c.id); return `<button class="srv-ch ${c.id === SRVQ.ch ? 'on' : ''}" data-ch="${c.id}"><i style="background:${c.c}">${ic(c.ic)}</i><span>${esc(c.n)}</span>${u ? `<em>${u > 9 ? '9+' : u}</em>` : ''}${c.priv ? '<small>나만</small>' : ''}</button>`; }).join('')}</nav>
     <button class="srv-hub" id="srvHub">${ic('board')}마을 소식 · 함께 목표</button>
     ${SRVQ.admin ? `<button class="srv-hub admin" id="srvMod">${ic('alert')}보호자 모드 · 신고 보기</button>` : ''}
-    <div class="srv-me">${avatar(S.tint, 36)}<div><b>${esc(S.nick || '하린')}</b><small>Lv.${S.lv || 1} · ${DB && ME_ID ? '온라인' : '혼자 보기'}</small></div><button class="srv-rules" id="srvRulesB" aria-label="서버 약속">${ic('flag')}</button></div>`;
+    <div class="srv-me">${avatar(S.tint, 36)}<div><b>${esc(S.nick || '하린')}</b><small>Lv.${S.lv || 1} · ${SRVDB() && ME_ID ? '온라인' : '혼자 보기'}</small></div><button class="srv-rules" id="srvRulesB" aria-label="서버 약속">${ic('flag')}</button></div>`;
   el.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { srvChannel(b.dataset.ch); $('#srvV').classList.remove('side-on'); });
   $('#srvHub').onclick = () => { closeServer(); setTimeout(() => openHub('feed'), 200); };
   $('#srvRulesB').onclick = () => srvRules(false);
@@ -7913,11 +7998,11 @@ function srvChannel(id) {
   $('#srvChips').querySelectorAll('[data-t]').forEach(b => b.onclick = () => srvSend(b.dataset.t));
   srvSide(); srvComposeState();
   if (SRVQ.sub) { SRVQ.sub(); SRVQ.sub = null; } if (SRVQ.rxSub) { SRVQ.rxSub(); SRVQ.rxSub = null; }
-  if (!c.priv && !c.ro && DB && ME_ID) {
+  if (!c.priv && !c.ro && SRVDB() && ME_ID) {
     let done = false; const tm = setTimeout(() => { if (!done) srvRender(); }, 10000);
     try {
-      SRVQ.sub = DB.collection(`srv/${id}/msgs`).orderBy('at', 'desc').limit(60).onSnapshot(snap => { done = true; clearTimeout(tm); SRVQ.msgs[id] = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(m => m && typeof m.at === 'number').reverse(); if (SRVQ.ch === id) srvRender(); }, () => { done = true; clearTimeout(tm); srvRender(); });
-      SRVQ.rxSub = DB.collection(`srv/${id}/rx`).limit(400).onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { const x = d.data(); if (!x || !x.mid) return; (m[x.mid] = m[x.mid] || {}); (m[x.mid][x.e] = m[x.mid][x.e] || new Set()).add(x.by); }); SRVQ.rx[id] = m; if (SRVQ.ch === id) srvRender(true); }, () => {});
+      SRVQ.sub = SRVDB().collection(`srv/${id}/msgs`).orderBy('at', 'desc').limit(60).onSnapshot(snap => { done = true; clearTimeout(tm); SRVQ.msgs[id] = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(m => m && typeof m.at === 'number').reverse(); if (SRVQ.ch === id) srvRender(); }, () => { done = true; clearTimeout(tm); srvRender(); });
+      SRVQ.rxSub = SRVDB().collection(`srv/${id}/rx`).limit(400).onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { const x = d.data(); if (!x || !x.mid) return; (m[x.mid] = m[x.mid] || {}); (m[x.mid][x.e] = m[x.mid][x.e] || new Set()).add(x.by); }); SRVQ.rx[id] = m; if (SRVQ.ch === id) srvRender(true); }, () => {});
     } catch (e) { srvRender(); }
   }
   srvRender();
@@ -8009,8 +8094,8 @@ async function srvSend(raw, stk) {
   if (chk.signal) srvMiriNote('지금 몸이 그렇다면 채팅보다 먼저 가까운 어른께 바로 말하고, 정해 둔 대로(비상 간식 등) 해요!', true);
   capPop();
   if (c.priv) { SRVQ.miri.push({...msg, me: true}); srvRender(); const ctx = SRVQ.miri.slice(-8).map(m => `${m.bot ? '보보' : '아이'}: ${m.text || '(스티커)'}`).join('\n'); srvTypingShow('보보'); const r = await miriReply(ctx, msg.text || '(스티커를 보냈어)'); srvTypingShow(null); SRVQ.miri.push({bot: true, text: r, at: Date.now()}); srvRender(); if (typeof buddyAff === 'function') buddyAff(1); return; }
-  if (DB && ME_ID) {
-    try { await DB.collection(`srv/${c.id}/msgs`).add(msg); }
+  if (SRVDB() && ME_ID) {
+    try { await SRVDB().collection(`srv/${c.id}/msgs`).add(msg); }
     catch (e) { if (e && e.code === 'invalid_argument') { SRVQ.can = false; srvComposeState(); } toast('지금은 보내지 못했어요', 'alert', '#ef8a7a'); return; }
   } else { (SRVQ.msgs[c.id] = SRVQ.msgs[c.id] || []).push({id: 'local' + now, ...msg}); srvRender(); }
   if (typeof weekAdd === 'function') weekAdd('cheer'); if (typeof bump === 'function') bump('cheer');
@@ -8019,7 +8104,7 @@ async function srvSend(raw, stk) {
     const ctx = (SRVQ.msgs[c.id] || []).slice(-6).map(m => `${m.bot ? '보보' : m.nick}: ${m.text || '(스티커)'}`).join('\n');
     srvTypingShow('보보'); const r = await miriReply(ctx, msg.text); srvTypingShow(null);
     const bot = {by: 'miri', bot: true, nick: '보보', tint: 'mint', text: r, at: Date.now()};
-    if (DB && ME_ID) DB.collection(`srv/${c.id}/msgs`).add(bot).catch(() => {}); else { SRVQ.msgs[c.id].push({id: 'lb' + Date.now(), ...bot}); srvRender(); }
+    if (SRVDB() && ME_ID) SRVDB().collection(`srv/${c.id}/msgs`).add(bot).catch(() => {}); else { SRVQ.msgs[c.id].push({id: 'lb' + Date.now(), ...bot}); srvRender(); }
   }
 }
 function srvMiriNote(t, warn) {
@@ -8035,23 +8120,23 @@ function srvCare() {
   v.appendChild(m); $('#srvCareOk').onclick = () => m.remove(); $('#srvCareTalk').onclick = () => { m.remove(); srvChannel('miri'); };
 }
 async function srvReact(mid, e) {
-  if (!DB || !ME_ID || String(mid).startsWith('local')) return; const ch = SRVQ.ch; const ref = DB.doc(`srv/${ch}/rx/${mid}_${ME_ID}_${e}`);
+  if (!SRVDB() || !ME_ID || String(mid).startsWith('local')) return; const ch = SRVQ.ch; const ref = SRVDB().doc(`srv/${ch}/rx/${mid}_${ME_ID}_${e}`);
   const has = ((SRVQ.rx[ch] || {})[mid] || {})[e]?.has(ME_ID); capPop();
   try { if (has) await ref.delete(); else await ref.set({mid, by: ME_ID, e, at: Date.now()}); } catch (er) {}
 }
 async function srvDelete(mid, m) {
   const ch = SRVQ.ch; if (!m) return;
-  if (m.by === ME_ID) { try { await DB.doc(`srv/${ch}/msgs/${mid}`).delete(); } catch (e) { toast('지우지 못했어요', 'alert', '#ef8a7a'); } }
-  else if (SRVQ.admin) { try { await DB.doc(`srv/${ch}/msgs/${mid}`).update({hid: true}); toast('메시지를 가렸어요', 'check', '#6cc7a4'); } catch (e) {} }
+  if (m.by === ME_ID) { try { await SRVDB().doc(`srv/${ch}/msgs/${mid}`).delete(); } catch (e) { toast('지우지 못했어요', 'alert', '#ef8a7a'); } }
+  else if (SRVQ.admin) { try { await SRVDB().doc(`srv/${ch}/msgs/${mid}`).update({hid: true}); toast('메시지를 가렸어요', 'check', '#6cc7a4'); } catch (e) {} }
 }
 function srvReport(mid) {
   S.srvHide = S.srvHide || {}; S.srvHide[mid] = 1; save(); srvRender(true);
-  if (DB && ME_ID) { const key = `srv:${SRVQ.ch}:${mid}`; DB.doc('reports/' + ME_ID).update({items: {[key]: Date.now()}}).catch(() => DB.doc('reports/' + ME_ID).set({items: {[key]: Date.now()}}).catch(() => {})); }
+  if (SRVDB() && ME_ID) { const key = `srv:${SRVQ.ch}:${mid}`; SRVDB().doc('reports/' + ME_ID).update({items: {[key]: Date.now()}}).catch(() => SRVDB().doc('reports/' + ME_ID).set({items: {[key]: Date.now()}}).catch(() => {})); }
   toast('신고했어요. 보호자·선생님이 확인할게요', 'alert', '#9f8fe0');
 }
 async function srvModPanel() {
   let rows = [];
-  try { const q = await DB.collection('reports').limit(100).get(); q.docs.forEach(d => { const it = (d.data() || {}).items || {}; for (const [k, t] of Object.entries(it)) if (k.startsWith('srv:')) rows.push([k, t]); }); } catch (e) {}
+  try { const q = await SRVDB().collection('reports').limit(100).get(); q.docs.forEach(d => { const it = (d.data() || {}).items || {}; for (const [k, t] of Object.entries(it)) if (k.startsWith('srv:')) rows.push([k, t]); }); } catch (e) {}
   rows.sort((a, b) => b[1] - a[1]);
   const v = $('#srvV'); const m = h('div', 'srv-care', `<div class="srv-care-in mod"><b>보호자 모드 · 신고된 메시지 ${rows.length}개</b>
     <div class="srv-modl">${rows.length ? rows.slice(0, 30).map(([k, t]) => { const [, ch, mid] = k.split(':'); const c = SRV_CH.find(x => x.id === ch); return `<button data-go="${ch}" data-mid="${esc(mid)}">${esc(c ? c.n : ch)} · ${new Date(t).toLocaleString('ko-KR')}</button>`; }).join('') : '<p>신고된 메시지가 없어요.</p>'}</div>
@@ -8091,8 +8176,8 @@ function srvTypingShow(force) {
 }
 // 채널 최신 소식 (안 읽음 표시) — 서버가 닫혀 있어도 독 버튼에 점
 function srvWatchAll() {
-  if (srvWatchAll.done || !DB || !ME_ID) return; srvWatchAll.done = true;
-  for (const c of SRV_CH) { if (c.ro || c.priv) continue; try { DB.collection(`srv/${c.id}/msgs`).orderBy('at', 'desc').limit(1).onSnapshot(s => { const d = s.docs[0]; SRVQ.last[c.id] = d ? d.data() : null; if (SRVQ.on) srvSide(); srvDock(); }, () => {}); } catch (e) {} }
+  if (srvWatchAll.done || !SRVDB() || !ME_ID) return; srvWatchAll.done = true;
+  for (const c of SRV_CH) { if (c.ro || c.priv) continue; try { SRVDB().collection(`srv/${c.id}/msgs`).orderBy('at', 'desc').limit(1).onSnapshot(s => { const d = s.docs[0]; SRVQ.last[c.id] = d ? d.data() : null; if (SRVQ.on) srvSide(); srvDock(); }, () => {}); } catch (e) {} }
 }
 function srvDock() { const n = SRV_CH.reduce((a, c) => a + srvUnread(c.id), 0), b = $('#dBoard .n'); if (b) { b.hidden = !n; b.textContent = n; } }
 setInterval(() => { if (SRVQ.on) srvMembers(); }, 4000);
@@ -9287,7 +9372,7 @@ function openTalk() {
   v.querySelectorAll('#tkQuick [data-q]').forEach(b => b.onclick = () => sendChat(b.dataset.q));
   const sp = $('#cSpk'); sp.onclick = () => { speakOn = !speakOn; sp.setAttribute('aria-pressed', speakOn); toast(speakOn ? '보보가 소리 내어 말해요' : '보보 목소리를 껐어요', 'speaker'); };
   bindDict();
-  $('#talk .ai-note').textContent = SAMPLE ? '보보는 AI예요. 몸이 이상하면 꼭 어른께 바로 말해요.' : '지금은 예시 대화예요. 링크로 열면 진짜 AI 보보와 이야기해요.';
+  { const n = $('#talk .ai-note'); if (SAMPLE) n.textContent = '보보는 AI예요. 몸이 이상하면 꼭 어른께 바로 말해요.'; else if (NET_KIND !== 'claude') n.innerHTML = `지금은 예시 대화예요. <a href="${CLAUDE_LINK}" target="_blank" rel="noopener">Claude에서 열면</a> 진짜 AI 보보와 이야기해요.`; else n.textContent = 'AI 권한을 허용하면 진짜 AI 보보와 이야기해요.'; }
   renderChat(); chatSkins(); TK.emo = 'calm'; tkMood();
   try { tkStage(); tkLoop(); tkBuild().then(() => { const last = [...S.chat].reverse().find(m => !m.me && !m.sys); setTimeout(() => tkLine(last && Date.now() - (last.at || 0) < 6e4 ? last.t : PERSONA[curSkin()].hi(S.nick || '하린'), 'happy', 'wave'), 450); }).catch(e => { console.warn('talk models', e); }); }
   catch (e) { console.warn('talk 3d', e); v.querySelector('.tk-stage').classList.add('flat'); }
@@ -9455,9 +9540,11 @@ async function boot() {
   comState(); renderGoalChip();
   lightUpNet().then(() => { initCommunity(); $('#iMsg').textContent = ROOM ? '준비됐어요! 같은 링크를 연 친구와 함께 놀 수 있어요.' : '준비됐어요!'; });
   lightUpVoice();
-  Object.assign(window, {TUT, tutStart, tutGo, tutEnd, TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand});
+  Object.assign(window, {NET_: () => ({kind: NET_KIND, me: ME_ID, live: typeof COM !== "undefined" && COM.live, code: myCode(), fr: S.fr, friends: typeof COM !== "undefined" && COM.friends ? [...COM.friends.values()].map(f => f.nick) : null}), TUT, tutStart, tutGo, tutEnd, TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand});
   Object.defineProperty(window, 'S', {get: () => S, configurable: true}); Object.defineProperty(window, 'CHARS', {get: () => CHARS, configurable: true});
   window.__ready = true;
 }
 boot();
 </script>
+
+</body></html>
