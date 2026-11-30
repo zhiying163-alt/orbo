@@ -1790,6 +1790,118 @@ body.tk-open #toasts{z-index:70}
 .tut-next{padding:10px 18px;border-radius:14px;background:var(--mint);color:#fff;font:700 13.5px/1 var(--fp);box-shadow:0 8px 16px -8px rgba(47,154,120,.7)}
 
 .ai-note a{color:var(--mintD);font-weight:700;text-decoration:underline}
+/* v18 사이드 친구 레일 */
+#frail{position:fixed;z-index:30;display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:18px;width:52px;transition:width .25s}
+#frail.wide{width:178px}
+#frail button{display:flex;align-items:center;gap:8px;border-radius:13px;padding:4px;min-height:40px;color:var(--ink);text-align:left;width:100%;transition:background .15s,transform .15s}
+#frail button:hover{background:rgba(255,255,255,.55)}#frail button:active{transform:scale(.95)}
+#frail .fr-hd{position:relative;justify-content:center;color:var(--mintD);font-weight:800;font-size:13px}
+#frail.wide .fr-hd{justify-content:flex-start;padding-left:10px}
+#frail .fr-hd svg{width:20px;height:20px;flex:none}
+#frail .fr-t{display:none}#frail.wide .fr-t{display:inline}#frail .fr-t em{font-style:normal;font-weight:600;color:var(--ink3);font-size:11px;margin-left:2px}
+#frail .fr-n{position:absolute;top:2px;right:2px;min-width:17px;height:17px;border-radius:9px;background:#43b98a;color:#fff;font:800 10.5px/17px var(--fp,sans-serif);font-style:normal;text-align:center;padding:0 4px;box-shadow:0 0 0 2px #fff}
+#frail.wide .fr-n{position:static;margin-left:auto;box-shadow:none}
+#frail .fr-ls{display:flex;flex-direction:column;gap:2px;border-top:1px solid rgba(61,47,40,.08);padding-top:4px}
+#frail.shut .fr-ls{display:none}
+#frail .fr-av{position:relative}
+#frail .fr-av .cav{box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+#frail .fr-av::after{content:"";position:absolute;left:30px;top:30px;width:10px;height:10px;border-radius:50%;background:#c9c1b8;box-shadow:0 0 0 2px #fff}
+#frail .fr-av.on::after{background:#43b98a;animation:frOn 2s ease-in-out infinite}
+@keyframes frOn{50%{box-shadow:0 0 0 2px #fff,0 0 0 5px rgba(67,185,138,.25)}}
+#frail .fr-nm{display:none;min-width:0;flex-direction:column;line-height:1.2}
+#frail.wide .fr-nm{display:flex}
+#frail .fr-nm b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#frail .fr-nm small{font-size:11px;color:var(--ink3);white-space:nowrap}
+#frail .fr-av.on .fr-nm small{color:var(--mintD)}
+#frail .fr-more,#frail .fr-town{justify-content:center;font:800 12px var(--fp,sans-serif);color:var(--ink2);min-height:30px}
+#frail .fr-town i{width:8px;height:8px;border-radius:50%;background:#43b98a;flex:none}
+#frail:not(.wide) .fr-town{font-size:10.5px;padding:2px;gap:3px;flex-direction:column}
+#frail .fr-add{justify-content:center;color:var(--mintD)}
+#frail.wide .fr-add{justify-content:flex-start}
+#frail .fr-add>svg{width:34px;height:34px;padding:8px;border-radius:50%;background:rgba(67,185,138,.14);flex:none}
+.fr-pop{position:fixed;z-index:60;border-radius:22px;padding:14px;opacity:0;transform:translateY(6px) scale(.97);transition:opacity .18s,transform .18s}
+.fr-pop.in{opacity:1;transform:none}
+.fr-pop .fp-hd{display:flex;align-items:center;gap:10px}.fr-pop .fp-hd>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.fr-pop .fp-hd b{font-size:18px}.fr-pop .fp-hd span{font-size:12px;color:var(--ink3)}
+.fr-pop .fp-x{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.6);flex:none}.fr-pop .fp-x svg{width:14px;height:14px}
+.fr-pop .fp-st{display:flex;align-items:center;gap:6px;margin:10px 0;font-size:12.5px;font-weight:700;color:var(--ink3)}
+.fr-pop .fp-st i{width:9px;height:9px;border-radius:50%;background:#c9c1b8}.fr-pop .fp-st.on{color:var(--mintD)}.fr-pop .fp-st.on i{background:#43b98a}
+.fr-pop .fp-bt{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-height:520px){ #frail{flex-direction:row;width:auto!important;padding:3px}#frail .fr-ls{display:none!important}#frail .fr-hd{width:40px;min-height:36px}#frail .fr-t{display:none!important}#frail .fr-n{position:absolute!important} }
+body.tk-open #frail,body.kr-open #frail{display:none}
+/* v18 내 키링 */
+.kr .kr-led b{font-size:13px}
+.kr .kr-led.slow i{animation:krSlow 2.6s ease-in-out infinite}
+.kr .kr-led.blink i{animation:krBlink .32s steps(2,start) infinite}
+.kr .kr-led.off i{animation:none;box-shadow:none;opacity:.6}
+@keyframes krSlow{50%{opacity:.35;transform:scale(.85)}}
+@keyframes krBlink{to{opacity:.15}}
+.kr-chips{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(70px + env(safe-area-inset-top));display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.kr-chip{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;background:hsl(0 0% 100% / .66);border:1px solid hsl(0 0% 100% / .85);font:700 11.5px/1 var(--fp);color:var(--ink2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.kr-chip i{width:8px;height:8px;border-radius:50%;background:#43b98a}.kr-chip.bad i{background:#b9b2aa}.kr-chip.bad{color:var(--ink3)}
+.kr-chip.ex{color:var(--ink3);font-weight:600}
+.kr-hint{bottom:calc(18px + env(safe-area-inset-bottom))}
+.kr-panel{overflow:hidden}
+.kr-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:calc(14px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line)}
+.kr-tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 7px;border-radius:16px;font:700 11.5px/1.1 var(--fp);color:var(--ink3);transition:.15s;text-align:center}
+.kr-tabs button svg{width:20px;height:20px}
+.kr-tabs button[aria-selected=true]{background:#fff;color:var(--mintD);box-shadow:0 6px 16px -10px rgba(61,47,40,.45)}
+.kr-body{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 10px;scrollbar-width:thin}
+.kr-ft{padding:8px 16px calc(12px + env(safe-area-inset-bottom));font:600 11px/1.45 var(--fp);color:var(--ink3);border-top:1px solid var(--line);background:#fdf6ea}
+.kr-sec{display:flex;flex-direction:column;gap:12px}
+.kr-hd{display:flex;flex-direction:column;gap:3px}.kr-hd b{font-size:22px;color:#4a3426;line-height:1.2}.kr-hd span{font-size:12.5px;color:var(--ink3);line-height:1.45}
+.kr-chart{background:#fff;border-radius:20px;padding:6px 6px 0;box-shadow:inset 0 0 0 1px var(--line)}
+.kr-chart svg{display:block;width:100%;height:auto;aspect-ratio:330/168;touch-action:none;cursor:ew-resize}
+.kr-ev{cursor:pointer}.kr-ev circle{fill:#fff;stroke:#e5dbcf;stroke-width:1.5}.kr-ev g{color:#9a7b62}.kr-ev:hover circle{stroke:var(--mint)}
+.kr-ctl{display:flex;align-items:center;gap:8px}
+.kr-rb{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);flex:none}.kr-rb svg{width:18px;height:18px}
+.kr-time{margin-left:auto;font:800 15px/1 var(--fp);color:var(--ink);white-space:nowrap}
+.kr-now{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:#fff;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent);transition:box-shadow .3s}
+.kr-now>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.kr-now b{font-size:15.5px}.kr-now span{font-size:12.5px;color:var(--ink2);line-height:1.4}
+.kr-now em{font-style:normal;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font:700 12px/1.2 var(--fp);color:var(--ink2);white-space:nowrap;flex:none}
+.kr-now em svg{width:14px;height:14px;vertical-align:-2px;margin-right:3px;color:#c08a5c}.kr-now em small{font-weight:600;color:var(--ink3);font-size:11px}
+.kr-sw{width:42px;height:42px;border-radius:14px;flex:none;background:var(--c,#43b98a);position:relative;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08)}
+.kr-sw.ok{--c:#43b98a}.kr-sw.mid{--c:#f2b84b;animation:krSlow 2.6s ease-in-out infinite}.kr-sw.low{--c:#f07e66;animation:krBlink .32s steps(2,start) infinite}.kr-sw.off{--c:#b9b2aa}
+.kr-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.kr-stats span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:16px;background:hsl(0 0% 100% / .7);font:600 11px/1.2 var(--fp);color:var(--ink3);text-align:center}
+.kr-stats b{font:800 17px/1 var(--fp)}
+.kr-leds{display:flex;flex-direction:column;gap:8px}
+.kr-lc{cursor:pointer;display:grid;grid-template-columns:42px 1fr;gap:4px 12px;align-items:center;padding:12px 14px;border-radius:20px;background:hsl(0 0% 100% / .75);text-align:left;transition:.2s;box-shadow:inset 0 0 0 1px var(--line)}
+.kr-lc .kr-lt{display:flex;flex-direction:column;gap:2px;min-width:0}.kr-lc .kr-lt b{font-size:15.5px}.kr-lc .kr-lt span{font-size:12.5px;color:var(--ink3)}
+.kr-lc .kr-how{grid-column:1/-1;display:none;flex-direction:column;gap:6px;padding-top:8px}
+.kr-lc.on{background:#fff;box-shadow:inset 0 0 0 2px var(--c),0 10px 24px -16px var(--c)}
+.kr-lc.on .kr-how{display:flex}
+.kr-how>span{display:flex;align-items:center;gap:8px;font:600 13px/1.4 var(--fp);color:var(--ink)}
+.kr-how i{width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--c) 22%,#fff);color:color-mix(in srgb,var(--c) 70%,#3d2f28);font:800 11px/20px var(--fp);font-style:normal;text-align:center;flex:none}
+.kr-how .kr-vib{align-self:flex-start;margin-top:2px}
+.kr-tip{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:18px;background:#fdf1df;font:600 12.5px/1.5 var(--fp);color:var(--ink2)}
+.kr-tip>svg{width:18px;height:18px;flex:none;color:#d89a4a;margin-top:1px}
+.kr-link{font:inherit;color:var(--mintD);text-decoration:underline;text-underline-offset:2px;padding:0}
+.kr-qstart{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:18px 12px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.kr-qstart img{width:86px;height:86px;border-radius:50%;background:var(--mintL);object-fit:cover}
+.kr-qstart p{font:600 14px/1.55 var(--fp);color:var(--ink);margin:0}.kr-qstart small{font:600 11.5px/1.3 var(--fp);color:var(--ink3)}
+.kr-qdots{display:flex;gap:6px}.kr-qdots i{flex:1;height:6px;border-radius:3px;background:#eadfd2}.kr-qdots i.on{background:var(--mint)}.kr-qdots i.ok{background:#b5e2cf}
+.kr-qs{display:flex;flex-direction:column;gap:8px}
+.kr-qo{padding:14px 16px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font:700 14.5px/1.4 var(--fp);color:var(--ink);text-align:left;transition:.15s}
+.kr-qo:not(:disabled):hover{box-shadow:inset 0 0 0 2px var(--mint)}.kr-qo:not(:disabled):active{transform:scale(.98)}
+.kr-qo.right{background:#e3f5ec;box-shadow:inset 0 0 0 2px #43b98a;color:#1f7a5a}.kr-qo.wrong{background:#fde8e3;box-shadow:inset 0 0 0 2px #f07e66;color:#b4492f}.kr-qo.dim{opacity:.5}
+.kr-qf{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,var(--c) 12%,#fff)}
+.kr-qf b{font-size:15px}.kr-qf span{font-size:13px;color:var(--ink2);line-height:1.45}.kr-qf .btn{align-self:flex-end;margin-top:4px}
+.kr-qend{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:22px 12px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.kr-qend>b{font-size:44px;color:var(--mintD);line-height:1}.kr-qend p{margin:0;font:600 14px/1.5 var(--fp)}.kr-qend small{font:700 12.5px/1 var(--fp);color:#d8962a}
+.kr-qb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.kr-sub{margin:4px 0 -4px;font:800 13px/1 var(--fp);color:var(--ink2)}
+.kr-sws{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.kr-sws button,.kr-chs button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 2px 8px;border-radius:16px;background:hsl(0 0% 100% / .7);font:700 11px/1 var(--fp);color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line);transition:.15s}
+.kr-sws i{width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.1),inset 0 3px 4px rgba(255,255,255,.5)}
+.kr-chs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.kr-chs svg{width:32px;height:32px}
+.kr-sws button[aria-pressed=true],.kr-chs button[aria-pressed=true]{background:#fff;box-shadow:inset 0 0 0 2px var(--mint),0 8px 18px -12px rgba(47,154,120,.7);color:var(--mintD)}
+body.kr-open #toasts{z-index:70}
+@media (max-width:820px){ .kr-chips{top:auto;bottom:14px}.kr-hint{display:none}.kr-tabs{padding-top:14px}.kr-tabs button{font-size:10.5px}.kr .tk-mood span{display:none} }
+@media (max-height:520px){ .kr-chips{top:auto;bottom:10px}.kr-hint{display:none}.kr-tabs{padding-top:8px;padding-bottom:6px}.kr-tabs button{flex-direction:row;justify-content:center;padding:6px 2px}.kr-tabs button svg{width:16px;height:16px} }
+.kr-ft-s{display:none}
+@media (max-width:820px),(max-height:520px){ .kr-ft-l{display:none}.kr-ft-s{display:inline}.kr-ft{padding-top:6px} }
+@media (max-height:520px){ .kr-tabs button span{white-space:nowrap;font-size:10.5px}.kr-tabs{gap:2px;padding-left:8px;padding-right:8px} }
 </style>
 <div id="view"><div id="plates"></div></div>
 
@@ -9461,6 +9573,421 @@ function tutInit() {
   const q = $('#qtools'); if (q && !$('#qTut')) { q.insertAdjacentHTML('beforeend', `<button class="glass" id="qTut" aria-label="튜토리얼 다시 보기">${ic('help')}</button>`); $('#qTut').onclick = () => { SND.sfx('tap'); tutStart(true); }; }
 }
 
+// ---------- v18 친구창을 화면 옆에 바로 (사이드 친구 레일) ----------
+// 왼쪽 빠른 도구 아래: 친구 얼굴(접속한 친구가 먼저, 초록 점) + 추가 버튼. 누르면 작은 카드에서 바로 가기·응원·마당 구경.
+const FR = {sig: '', pop: null, open: true};
+try { FR.open = localStorage.getItem('orbo-frail') !== '0'; } catch (e) {}
+function frOnline() { const m = new Map(); for (const [peer, p] of PEERS) if (p.uid) m.set(p.uid, peer); return m; }
+function frData() {
+  const on = frOnline(), list = friendList().map(f => ({...f, peer: on.get(f.uid) || null}));
+  list.sort((a, b) => (b.peer ? 1 : 0) - (a.peer ? 1 : 0));
+  const others = [...PEERS.entries()].filter(([, p]) => !p.uid || !(S.fr || []).includes(p.uid)).length; // 친구는 아니지만 마을에 있는 사람
+  return {list, nOn: list.filter(f => f.peer).length, others};
+}
+// 자리 재기: 빠른 도구 바로 아래 ~ 왼쪽 아래 조작판(확대 버튼·조이스틱) 위까지
+function frPlace() {
+  const box = $('#frail'), q = $('#qtools'); if (!box || !q) return 0; const qr = q.getBoundingClientRect(), land = innerHeight < 520;
+  if (land) { box.style.left = qr.right + 8 + 'px'; box.style.top = qr.top + 'px'; return 0; }
+  const side = innerWidth >= 900 && innerHeight >= 600, top0 = side ? qr.top : qr.bottom + 10; // 넓은 화면은 빠른 도구 옆, 폰은 아래
+  box.style.left = (side ? qr.right + 10 : qr.left) + 'px'; box.style.top = top0 + 'px';
+  let lim = innerHeight - 120; for (const sel of ['#zoom', '.vl-joy']) { const e = $(sel); if (!e) continue; const r = e.getBoundingClientRect(); if (r.width && r.height && r.left < qr.right + 200 && r.top > top0) lim = Math.min(lim, r.top); }
+  const avail = lim - top0 - 26 - 44 - 46; return Math.max(0, Math.min(5, Math.floor(avail / 44)));
+}
+function frMax() { return frPlace(); }
+function frRender(force) {
+  const box = $('#frail'); if (!box) return; const d = frData(), max = frMax(), wide = innerWidth >= 900;
+  const sig = JSON.stringify([d.list.map(f => [f.uid, f.nick, f.tint, !!f.peer]), d.others, max, wide, FR.open, COM.live]); if (!force && sig === FR.sig) return; FR.sig = sig;
+  const shown = d.list.slice(0, max), more = d.list.length - shown.length;
+  box.classList.toggle('wide', wide); box.classList.toggle('shut', !FR.open);
+  box.innerHTML = `<button class="fr-hd" id="frHd" aria-expanded="${FR.open}" aria-label="친구 ${d.list.length}명, 지금 ${d.nOn}명 접속">${ic('people')}<span class="fr-t">친구${COM.live ? '' : ' <em>예시</em>'}</span>${d.nOn ? `<i class="fr-n">${d.nOn}</i>` : ''}</button>
+    <div class="fr-ls">${shown.map(f => `<button class="fr-av ${f.peer ? 'on' : ''}" data-fu="${esc(f.uid)}" aria-label="${esc(clean(f.nick))}${f.peer ? ', 지금 마을에 있어요' : ''}">${avatar(f.tint, 34)}<span class="fr-nm"><b>${esc(clean(f.nick))}</b><small>${f.peer ? (PEERS.get(f.peer)?.scene === 'raid' ? '모험 중' : '마을에 있어요') : '쉬는 중'}</small></span></button>`).join('')}
+      ${more > 0 ? `<button class="fr-more" data-fall="1" aria-label="친구 더 보기">+${more}</button>` : ''}
+      ${d.others ? `<button class="fr-town" data-fall="1" aria-label="마을에 있는 다른 친구 ${d.others}명"><i></i>마을 ${d.others}명</button>` : ''}
+      <button class="fr-add" data-fadd="1" aria-label="친구 추가">${ic('plus')}<span class="fr-nm"><b>친구 추가</b><small>${myCode() ? '코드 ' + myCode() : '코드로 추가'}</small></span></button></div>`;
+  $('#frHd').onclick = () => { SND.sfx('tap'); if (innerHeight < 520) { openHub('friends'); return; } FR.open = !FR.open; try { localStorage.setItem('orbo-frail', FR.open ? '1' : '0'); } catch (e) {} frPop(null); frRender(true); };
+  box.querySelectorAll('[data-fu]').forEach(b => b.onclick = e => { e.stopPropagation(); SND.sfx('tap'); frPop(FR.pop === b.dataset.fu ? null : b.dataset.fu, b); });
+  box.querySelectorAll('[data-fall]').forEach(b => b.onclick = () => { SND.sfx('tap'); frPop(null); openHub('friends'); });
+  box.querySelector('[data-fadd]').onclick = () => { SND.sfx('tap'); frPop(null); openHub('friends'); setTimeout(() => { const i = $('#fCode'); if (i) { i.scrollIntoView({block: 'center'}); i.focus({preventScroll: true}); } }, 350); };
+}
+function frPop(uid, btn) {
+  FR.pop = uid; let p = $('#frPop'); if (!uid) { if (p) p.remove(); return; }
+  const f = frData().list.find(x => x.uid === uid); if (!f) return;
+  if (!p) { p = h('div', 'fr-pop glass', ''); p.id = 'frPop'; document.body.appendChild(p); }
+  const peer = f.peer, pp = peer && PEERS.get(peer);
+  p.innerHTML = `<div class="fp-hd">${avatar(f.tint, 46)}<div><b class="j">${esc(clean(f.nick))}</b><span>Lv.${f.lv || 1} · 습관 ${f.streak || 0}일째${f.demo ? ' · 예시' : ''}</span></div><button class="fp-x" aria-label="닫기">${ic('close')}</button></div>
+    <div class="fp-st ${peer ? 'on' : ''}"><i></i>${peer ? (pp && pp.scene === 'raid' ? '지금 모험 중이에요' : '지금 마을에 있어요') : '지금은 쉬는 중이에요'}</div>
+    <div class="fp-bt">${peer ? `<button class="btn sm" data-fa="warp">${ic('star')}옆으로 가기</button><button class="btn sm ghost" data-fa="wave">${ic('wave')}인사</button>` : ''}<button class="btn sm coral" data-fa="card">${ic('heart')}응원 카드</button><button class="btn sm ghost" data-fa="yard">${ic('sprout')}마당 구경</button>${peer ? `<button class="btn sm lemon" data-fa="inv">${ic('flag')}모험 초대</button>` : ''}</div>`;
+  const r = btn.getBoundingClientRect(), W = Math.min(270, innerWidth - 24); p.style.width = W + 'px';
+  let x = r.right + 10, y = r.top - 6; if (x + W > innerWidth - 12) x = Math.max(12, r.left); p.style.left = x + 'px'; p.style.top = '0px';
+  requestAnimationFrame(() => { const hh = p.offsetHeight; p.style.top = Math.max(12, Math.min(innerHeight - hh - 12, y)) + 'px'; p.classList.add('in'); });
+  p.querySelector('.fp-x').onclick = () => frPop(null);
+  p.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => { const a = b.dataset.fa; SND.sfx('tap'); frPop(null);
+    if (a === 'warp') mpWarp(peer);
+    else if (a === 'wave') { ME.emote('👋'); sendEmote('👋'); mpSay(0); }
+    else if (a === 'card') { openHub('friends'); sendCard(uid); }
+    else if (a === 'yard') visitYard(uid);
+    else if (a === 'inv') { openHub('friends'); const ib = $(`#place [data-inv="${peer}"]`); if (ib) { ib.scrollIntoView({block: 'center'}); ib.click(); } } });
+}
+function frInit() {
+  if ($('#frail')) return; const q = $('#qtools'); if (!q) return;
+  const box = h('div', 'frail glass', ''); box.id = 'frail'; q.after(box);
+  frRender(true); setInterval(() => frRender(false), 1200); addEventListener('resize', () => frRender(true));
+  document.addEventListener('pointerdown', e => { if (FR.pop && !e.target.closest('#frPop') && !e.target.closest('.fr-av')) frPop(null); });
+}
+
+// ---------- v18 내 키링: 오르보 캡슐 키링 3D + 불빛 상호작용 ----------
+// 팀이 보낸 오르보 디바이스 모델(유리 돔 + 하단 캡슐 + 버튼 + LED 링 + 안에 앉은 보보)을 키링처럼 줄·참과 함께 보여 줘요.
+// 탭: 오늘 하루(그래프를 끌면 불빛이 그때 색으로) / 불빛 알아보기(눌러서 미리 보기) / 신호 연습(퀴즈) / 꾸미기(줄 색·참)
+// 그래프·숫자는 모두 시연용 예시예요.
+const KR_ST = {
+  ok: {c: '#43b98a', n: '민트', w: '괜찮아요', d: '목표 범위 안이에요. 하던 걸 계속해요.', p: '계속 켜져 있어요', emo: 'happy', act: 'nod',
+    say: ['민트 불이야! 지금 괜찮아.', '좋아, 이대로 계속 놀자!', '초록 불빛, 기분 좋다!'], how: ['하던 놀이를 계속해요', '물 한 모금 마셔도 좋아요']},
+  mid: {c: '#f2b84b', n: '머스터드', w: '조금 벗어났어요', d: '배고프거나 조금 벗어났어요. 어른과 정한 대로 해요.', p: '천천히 깜빡여요', emo: 'worried', act: 'tilt',
+    say: ['머스터드 불이야. 어른과 정한 대로 해 볼까?', '조금 벗어났어. 무리하지 말자.'], how: ['하던 걸 잠깐 멈춰요', '어른과 정해 둔 방법을 떠올려요', '잘 모르겠으면 어른께 물어봐요']},
+  low: {c: '#f07e66', n: '코랄', w: '어지러워요', d: '바로 어른께 말해요. 간식 주머니를 챙겨요.', p: '빠르게 깜빡이고 부르르 떨려요', emo: 'careful', act: 'shake',
+    say: ['코랄 불이야! 바로 어른께 말하자.', '어지럽지 않아? 혼자 있지 말고 어른 곁으로!'], how: ['바로 가까운 어른께 말해요', '간식 주머니를 꺼내요', '앉아서 쉬어요. 혼자 다니지 않아요']},
+  off: {c: '#b9b2aa', n: '회색', w: '연결 끊김', d: '센서와 연결이 끊겼어요. 센서를 확인해요.', p: '불빛이 꺼져요', emo: 'sleepy', act: 'none',
+    say: ['어… 센서랑 연결이 끊겼어.', '센서가 잘 붙어 있는지 어른과 봐 줄래?'], how: ['센서가 잘 붙어 있는지 봐요', '어른께 알려요', '키링을 폰 가까이 가져가요']},
+};
+const KR_ORDER = ['ok', 'mid', 'low', 'off'];
+// 하루 예시: 오전 7시부터 30분마다 (null = 연결 끊김)
+const KR_DAY = [112, 128, 158, 164, 150, 132, 118, 98, 86, 74, 79, 104, 116, 124, 168, 192, 186, 164, 142, 128, 136, 144, null, null, 126, 138, 172, 154, 128];
+const KR_EV = [{i: 1, n: '아침', ic: 'meal'}, {i: 9, n: '체육 시간', ic: 'run'}, {i: 11, n: '주스 한 컵', ic: 'drop'}, {i: 14, n: '점심', ic: 'meal'}, {i: 20, n: '간식', ic: 'heart'}, {i: 22, n: '센서 끊김', ic: 'alert'}, {i: 26, n: '저녁', ic: 'meal'}, {i: 28, n: '잠자기', ic: 'moon'}];
+const KR_STRAPS = [['mint', '민트', '#6cc7a4'], ['lilac', '라일락', '#a796e6'], ['lemon', '레몬', '#f2c84b'], ['coral', '코랄', '#f08a74'], ['sky', '하늘', '#7cb8e8'], ['cream', '크림', '#efe0c8']];
+const KR_CHARMS = [['star', '별'], ['heart', '하트'], ['drop', '물방울'], ['clover', '네잎'], ['none', '없음']];
+const KR = {on: false, tab: 'day', i: 9, play: false, prev: null, st: 'ok', yaw: .35, vyaw: 0, swing: 0, vswing: 0, quiz: null};
+function krStOf(v) { return v == null ? 'off' : v < 80 ? 'low' : (v > 180 || v < 90) ? 'mid' : 'ok'; }
+function krVal(i) { const a = Math.floor(i), f = i - a, v0 = KR_DAY[a], v1 = KR_DAY[Math.min(KR_DAY.length - 1, a + 1)]; if (v0 == null || (f > .5 && v1 == null)) return null; if (v1 == null) return v0; return v0 + (v1 - v0) * f; }
+function krTime(i) { const m = 7 * 60 + Math.round(i * 30); const hh = Math.floor(m / 60), mm = m % 60; return `${hh < 12 ? '오전' : '오후'} ${hh > 12 ? hh - 12 : hh}:${String(mm).padStart(2, '0')}`; }
+function krCfg() { S.kr = S.kr || {strap: 'mint', charm: 'star'}; return S.kr; }
+
+// ---------- 열기 / 닫기 ----------
+function openKeyring(tab) {
+  if (TK.on) closeTalk(true);
+  let v = $('#kr'); if (!v) { v = h('div', 'talk kr', ''); v.id = 'kr'; document.body.appendChild(v); }
+  KR.tab = tab || KR.tab || 'day'; KR.prev = null; KR.play = false; KR.quiz = null;
+  v.innerHTML = `<div class="tk-stage kr-stage"><canvas id="krCv" aria-label="오르보 캡슐 키링. 돌리거나 버튼과 유리 돔을 눌러 보세요"></canvas>
+      <div class="tk-top"><button class="tk-x glass" aria-label="닫기">${ic('close')}</button><div class="tk-ttl"><small>ORBO · MY KEYRING</small><b class="j">내 키링</b></div><div class="tk-mood glass kr-led" id="krLed"><i></i><span>지금 불빛</span><b></b></div></div>
+      <div class="tk-say" id="krSay" hidden></div>
+      <div class="tk-hold" id="krHold" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/></svg><span>꾹 2초: 어른 부르기</span></div>
+      <div class="kr-chips"><span class="kr-chip" id="krConn"><i></i>연결됨</span><span class="kr-chip">${krBatt()}배터리 82%</span><span class="kr-chip ex">예시</span></div>
+      <div class="tk-hint kr-hint">끌어서 돌리기 · 버튼 톡: 지금 불빛 · 꾹 2초: 어른 부르기 · 유리 톡톡: 보보 깨우기</div></div>
+    <div class="tk-panel kr-panel"><div class="kr-tabs" role="tablist">${[['day', '오늘 하루', 'list'], ['led', '불빛 알아보기', 'star'], ['quiz', '신호 연습', 'check'], ['deco', '꾸미기', 'heart']].map(([k, n, i]) => `<button role="tab" data-kt="${k}" aria-selected="${KR.tab === k}">${ic(i)}<span>${n}</span></button>`).join('')}</div>
+      <div class="kr-body" id="krBody"></div>
+      <div class="kr-ft"><span class="kr-ft-l">그래프와 숫자는 시연용 예시예요. 실제 서비스에서는 센서(CGM) 값과 보호자 앱이 함께 연결돼요.</span><span class="kr-ft-s">그래프·숫자는 시연용 예시예요.</span></div></div>`;
+  v.classList.add('on'); KR.on = true; KR.wp = WORLD_PAUSE; WORLD_PAUSE = true; document.body.classList.add('kr-open'); SND.sfx('pop');
+  v.querySelector('.tk-x').onclick = () => closeKeyring();
+  v.querySelectorAll('[data-kt]').forEach(b => b.onclick = () => { SND.sfx('tap'); krTab(b.dataset.kt); });
+  krTab(KR.tab, true);
+  try { krStage(); krLoop(); krBuild().then(() => { krApply(true); setTimeout(() => krSay(`${S.nick || '하린'}, 내 키링이야! 불빛 색으로 몸 신호를 알려 줄게.`, 'happy', 'wave'), 400); }).catch(e => console.warn('keyring models', e)); }
+  catch (e) { console.warn('keyring 3d', e); v.querySelector('.tk-stage').classList.add('flat'); }
+}
+function krBatt() { return `<svg viewBox="0 0 24 24" width="14" height="14"><rect x="2" y="7" width="18" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4.5" y="9.5" width="11" height="5" rx="1.2" fill="currentColor"/><rect x="21" y="10" width="2" height="4" rx="1" fill="currentColor"/></svg>`; }
+function closeKeyring(quiet) {
+  const v = $('#kr'); if (!v || !KR.on) return; v.classList.remove('on'); KR.on = false; cancelAnimationFrame(KR.raf); WORLD_PAUSE = !!KR.wp; document.body.classList.remove('kr-open'); if (!quiet) SND.sfx('close');
+  clearTimeout(KR.holdT); clearTimeout(KR.sayT);
+  if (TK.dev && TK.fig) { TK.dev.remove(TK.fig); TK.fig = null; } if (KR.root && TK.dev) KR.root.remove(TK.dev); TK.dev = null; TK.model = null; TK.parts = {};
+  TK.scn = null; TK.fxG = null;
+  try { KR.ro && KR.ro.disconnect(); KR.R && KR.R.dispose(); KR.R.forceContextLoss && KR.R.forceContextLoss(); } catch (e) {} KR.R = null; KR.scn = null; KR.root = null; KR.bgC = null; KR.strap = null; KR.charm = null; KR.cord = null;
+  v.innerHTML = '';
+}
+
+// ---------- 무대 ----------
+function krStage() {
+  const cv = $('#krCv');
+  const R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: false}); R.setPixelRatio(window.__PR || Math.min(2, devicePixelRatio)); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.03; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scn = new THREE.Scene();
+  KR.bgC = document.createElement('canvas'); KR.bgC.width = 16; KR.bgC.height = 256; KR.bgT = new THREE.CanvasTexture(KR.bgC); KR.bgT.colorSpace = THREE.SRGBColorSpace; scn.background = KR.bgT;
+  const pm = new THREE.PMREMGenerator(R); scn.environment = pm.fromScene(new RoomEnvironment(R), .04).texture; scn.environmentIntensity = .38;
+  scn.add(new THREE.HemisphereLight(0xffffff, 0xd2c6b8, .26));
+  const sun = new THREE.DirectionalLight(0xfff6ec, 1.85); sun.position.set(-2.6, 4.8, 3.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -2.2, right: 2.2, top: 4, bottom: -1.2, near: .5, far: 14}); sun.shadow.bias = -.0003; sun.shadow.normalBias = .02; sun.shadow.radius = 7; sun.shadow.blurSamples = 16; scn.add(sun);
+  const fill = new THREE.DirectionalLight(0xf1f4ff, .42); fill.position.set(3.4, 2.2, 2.4); scn.add(fill);
+  KR.rim = new THREE.PointLight(0x6cc7a4, 1.2, 6, 1.6); KR.rim.position.set(1.4, 2.4, -1.6); scn.add(KR.rim);
+  KR.floor = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshStandardMaterial({color: 0xe6e0d8, roughness: 1})); KR.floor.rotation.x = -Math.PI / 2; KR.floor.receiveShadow = true; scn.add(KR.floor);
+  scn.fog = new THREE.Fog(0xe6e0d8, 6, 13);
+  // 바닥에 비치는 불빛 동그라미
+  KR.pool = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({map: tkTex(128, 128, g => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,.8)'); gr.addColorStop(.5, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .3}));
+  KR.pool.rotation.x = -Math.PI / 2; KR.pool.position.y = .005; scn.add(KR.pool);
+  KR.glow = new THREE.Sprite(new THREE.SpriteMaterial({map: tkTex(128, 128, g => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }), color: 0x6cc7a4, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5}));
+  scn.add(KR.glow);
+  KR.root = new THREE.Group(); scn.add(KR.root);
+  const fxG = new THREE.Group(); scn.add(fxG);
+  const cam = new THREE.PerspectiveCamera(30, 1, .05, 40);
+  Object.assign(KR, {R, scn, cam, clk: new THREE.Clock(), led: new THREE.Color(KR_ST.ok.c)});
+  // 보보톡의 표정·이펙트 코드를 같이 씀
+  Object.assign(TK, {scn, fxG, emo: 'calm', emoW: 1, act: null, actT: 0, talkT: 0, think: false, pet: 0, breath: 0, look: 0, blink: 0, nextBlink: 1.5, fxT: 2});
+  krBg(); krInput(cv);
+  if (!KR.rz) { KR.rz = 1; addEventListener('resize', () => KR.on && krResize()); }
+  krResize(); try { KR.ro && KR.ro.disconnect(); KR.ro = new ResizeObserver(() => krResize()); KR.ro.observe(cv.parentElement); } catch (e) {}
+}
+function krBg() {
+  if (!KR.bgC || !KR.scn || !KR_ST[KR.st]) return; const c = new THREE.Color(KR_ST[KR.st].c); const g = KR.bgC.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); const mix = (a, k) => '#' + new THREE.Color(a).lerp(c, k).getHexString();
+  gr.addColorStop(0, mix('#f3efea', .12)); gr.addColorStop(.6, mix('#e9e3dc', .08)); gr.addColorStop(1, mix('#ddd6ce', .05)); g.fillStyle = gr; g.fillRect(0, 0, 16, 256); KR.bgT.needsUpdate = true;
+  const fc = new THREE.Color('#ddd6ce').lerp(c, .05); KR.floor.material.color.copy(fc); KR.scn.fog.color.copy(fc);
+}
+function krResize() {
+  if (!KR.R) return; const cv = $('#krCv'), st = cv.parentElement, w = st.clientWidth, h = st.clientHeight; if (!w || !h) return; KR.R.setSize(w, h, false);
+  const D = TK.dev, H = (D ? D.userData.h : 2.5) + (KR.strapH || .7), asp = w / h; KR.cam.aspect = asp;
+  const span = H * (asp < .9 ? 1.0 : 1.08), dist = span / 2 / Math.tan(THREE.MathUtils.degToRad(KR.cam.fov / 2)) * (asp < .75 ? 1.25 : 1);
+  const ty = H * .5; KR.cam.position.set(0, ty + .35, dist); KR.cam.lookAt(0, ty - .04, 0); KR.cam.updateProjectionMatrix(); KR.topB = 0;
+}
+async function krBuild() {
+  const M = await tkModels(); if (!KR.scn) return;
+  TK.dev = M.dev; TK.dev.rotation.set(0, 0, 0); KR.root.add(TK.dev);
+  krStrap(); krResize();
+  await tkSetSkin(curSkin(), true); if (!KR.on) return;
+  TK.emo = 'happy'; TK.emoW = 0;
+}
+// 키링 줄 + 금속 고리 + 참 (흔들흔들)
+function krStrap() {
+  if (!TK.dev || !KR.root) return; if (KR.strap) { KR.root.remove(KR.strap); KR.strap.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  const cfg = krCfg(), H = TK.dev.userData.h, g = new THREE.Group(); g.name = 'kr_strap';
+  const col = new THREE.Color((KR_STRAPS.find(s => s[0] === cfg.strap) || KR_STRAPS[0])[2]);
+  const metal = new THREE.MeshPhysicalMaterial({color: 0xe9e4dc, metalness: 1, roughness: .18, envMapIntensity: 1.2});
+  // 돔 꼭대기 고리
+  const top = new THREE.Mesh(new THREE.TorusGeometry(.075, .018, 14, 32), metal); top.position.set(0, H + .06, 0); top.castShadow = true; g.add(top);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, .05, 24), metal); cap.position.set(0, H - .005, 0); g.add(cap);
+  // 줄: 물방울 모양 고리 (실리콘 줄)
+  const pts = []; for (let k = 0; k <= 48; k++) { const a = k / 48 * Math.PI * 2; const y = (1 - Math.cos(a)) / 2; const x = Math.sin(a) * (.05 + .24 * Math.pow(Math.sin(a / 2), 1.4)); pts.push(new THREE.Vector3(x, H + .12 + y * .62, 0)); }
+  const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 160, .034, 14, true), new THREE.MeshPhysicalMaterial({color: col, roughness: .42, clearcoat: .45, clearcoatRoughness: .25, sheen: .25, sheenColor: new THREE.Color('#ffffff'), envMapIntensity: .55}));
+  cord.castShadow = true; g.add(cord); KR.cord = cord;
+  // 줄 이음새 (작은 고무 링)
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.052, .052, .09, 20), new THREE.MeshPhysicalMaterial({color: col.clone().offsetHSL(0, -.05, -.12), roughness: .5, clearcoat: .3})); sleeve.position.set(0, H + .17, 0); g.add(sleeve);
+  // 참: 고리에서 짧은 사슬로 매달림
+  KR.charm = null;
+  if (cfg.charm !== 'none') {
+    const piv = new THREE.Group(); piv.position.set(.07, H + .06, .02); g.add(piv);
+    for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.TorusGeometry(.022, .006, 8, 16), metal); l.position.set(0, -.03 - k * .036, 0); l.rotation.y = k % 2 ? Math.PI / 2 : 0; piv.add(l); }
+    const sh = krCharmShape(cfg.charm), geo = new THREE.ExtrudeGeometry(sh, {depth: .035, bevelEnabled: true, bevelThickness: .018, bevelSize: .016, bevelSegments: 5, curveSegments: 20}); geo.center();
+    const cc = {star: '#ffc94d', heart: '#f590b5', drop: '#7cc6ee', clover: '#6cc7a4'}[cfg.charm] || '#ffc94d';
+    const ch = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({color: new THREE.Color(cc), roughness: .18, clearcoat: 1, clearcoatRoughness: .08, transmission: .35, thickness: .1, ior: 1.4, envMapIntensity: .9}));
+    ch.position.set(0, -.2, 0); ch.castShadow = true; piv.add(ch); KR.charm = piv; KR.charmM = ch;
+  }
+  KR.strap = g; KR.strapH = .82; KR.root.add(g);
+}
+function krCharmShape(k) {
+  const s = new THREE.Shape(), r = .085;
+  if (k === 'star') { for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; const x = Math.cos(a) * rr, y = Math.sin(a) * rr; i ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); }
+  else if (k === 'heart') { s.moveTo(0, -r); s.bezierCurveTo(-r * 1.4, -r * .1, -r * .8, r * 1.1, 0, r * .45); s.bezierCurveTo(r * .8, r * 1.1, r * 1.4, -r * .1, 0, -r); }
+  else if (k === 'drop') { s.moveTo(0, r * 1.1); s.bezierCurveTo(r * .9, 0, r * .9, -r, 0, -r); s.bezierCurveTo(-r * .9, -r, -r * .9, 0, 0, r * 1.1); }
+  else { for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2 + Math.PI / 4, rr = r * 1.05 * (.32 + .68 * Math.pow(Math.abs(Math.cos(a * 2 - Math.PI / 2)), .7)); const x = Math.cos(a) * rr, y = Math.sin(a) * rr; i ? s.lineTo(x, y) : s.moveTo(x, y); } }
+  return s;
+}
+
+// ---------- 지금 불빛 정하기 ----------
+function krCur() { if (KR.prev) return KR.prev; return krStOf(krVal(KR.i)); }
+function krApply(quiet) {
+  const st = krCur(), changed = st !== KR.st; KR.st = st; const S0 = KR_ST[st];
+  const m = $('#krLed'); if (m) { m.style.setProperty('--c', S0.c); m.querySelector('b').textContent = `${S0.n} · ${S0.w}`; m.classList.toggle('blink', st === 'low'); m.classList.toggle('slow', st === 'mid'); m.classList.toggle('off', st === 'off'); }
+  const cn = $('#krConn'); if (cn) { cn.classList.toggle('bad', st === 'off'); cn.lastChild.textContent = st === 'off' ? '연결 끊김' : '연결됨'; }
+  if (KR.bgC) krBg();
+  if (changed && !quiet) {
+    TK.emo = S0.emo; TK.emoW = 0; if (S0.act !== 'none') { TK.act = S0.act; TK.actT = 0; }
+    if (st === 'low') { krBuzz(); KR.flash = 1.4; } if (st === 'ok') tkFx('spark', 3);
+    if (!KR.play) krSay(pick(S0.say), S0.emo); else SND.sfx(st === 'low' ? 'boop' : 'blip');
+  }
+}
+function krBuzz() { try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch (e) {} KR.buzz = .9; }
+function krSay(text, emo, act) {
+  if (emo) { TK.emo = emo; TK.emoW = 0; } if (act && act !== 'none') { TK.act = act; TK.actT = 0; }
+  const b = $('#krSay'); if (!b) return; b.textContent = text; b.style.setProperty('--c', KR_ST[KR.st].c); b.hidden = false; b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
+  clearTimeout(KR.sayT); KR.sayT = setTimeout(() => { b.hidden = true; }, Math.max(2600, text.length * 110)); TK.talkT = Math.min(3, .5 + text.length / 22); SND.sfx('blip');
+}
+
+// ---------- 매 프레임 ----------
+function krLoop() {
+  if (!KR.on) return; KR.raf = requestAnimationFrame(krLoop); if (!KR.R) return;
+  const dt = Math.min(.05, KR.clk.getDelta()), t = KR.clk.elapsedTime;
+  // 하루 다시 보기
+  if (KR.play) { KR.i += dt * 2; if (KR.i >= KR_DAY.length - 1) { KR.i = KR_DAY.length - 1; KR.play = false; krDayUI(); krSay('하루 끝! 오늘도 잘 지냈어.', 'proud', 'cheer'); } krScrubUI(); krApply(); }
+  // 돌리기 (손 떼면 천천히 멈춤)
+  const yaw0 = KR.yaw; KR.yaw += KR.vyaw * dt; KR.vyaw *= Math.pow(.08, dt); if (!KR.drag && Math.abs(KR.vyaw) < .05) KR.yaw += Math.sin(t * .3) * .0015;
+  if (KR.root) KR.root.rotation.y = KR.yaw;
+  // 참 흔들기: 회전 속도에 반응하는 진자
+  const w = (KR.yaw - yaw0) / Math.max(dt, 1e-3); KR.vswing += (-KR.swing * 28 - KR.vswing * 2.2 - w * .9 + (KR.buzz > 0 ? Math.sin(t * 60) * 6 : 0)) * dt; KR.swing += KR.vswing * dt; KR.swing = Math.max(-1.2, Math.min(1.2, KR.swing));
+  if (KR.charm) { KR.charm.rotation.z = KR.swing; KR.charm.rotation.x = Math.sin(t * 1.3) * .06; if (KR.charmM) KR.charmM.rotation.y = Math.sin(t * .9) * .5; }
+  if (KR.cord) KR.cord.rotation.z = -KR.swing * .08;
+  KR.buzz = Math.max(0, (KR.buzz || 0) - dt);
+  if (TK.dev && TK.model) tkPose(dt, t);
+  // LED 링: 상태별 켜짐 방식
+  const c = new THREE.Color(KR_ST[KR.st].c); KR.led.lerp(c, Math.min(1, dt * 4));
+  let pulse = .75 + .18 * Math.sin(t * 1.8);
+  if (KR.st === 'mid') pulse = .35 + .65 * (.5 + .5 * Math.sin(t * 2.4));
+  if (KR.st === 'low') pulse = (t * 3.2) % 1 < .55 ? 1 : .08;
+  if (KR.st === 'off') pulse = 0;
+  if (KR.call > 0) { KR.call -= dt; pulse = (t * 6) % 1 < .5 ? 1.2 : .15; KR.led.set((t * 6) % 2 < 1 ? '#f07e66' : '#ffffff'); }
+  if (KR.sweep > 0) { KR.sweep -= dt; pulse = Math.max(pulse, .5 + Math.sin((1 - KR.sweep) * Math.PI * 4) * .5); }
+  const pr = TK.dev && TK.dev.userData.parts;
+  if (pr && pr.led) { pr.led.material.emissive.copy(KR.st === 'off' && !(KR.call > 0) ? new THREE.Color('#3a3634') : KR.led); pr.led.material.emissiveIntensity = .5 + 1.2 * pulse + (KR.flash || 0); }
+  KR.flash = Math.max(0, (KR.flash || 0) - dt * 2.5);
+  if (KR.glow && TK.dev) { KR.glow.material.color.copy(KR.led); KR.glow.material.opacity = .02 + .14 * pulse + (KR.flash || 0) * .2; const r = TK.dev.userData.r * 2.3; KR.glow.scale.set(r, r * .32, 1); KR.glow.position.set(0, TK.dev.userData.seat.y - .02, .25); }
+  if (KR.pool && TK.dev) { KR.pool.material.color.copy(KR.led); KR.pool.material.opacity = .06 + .3 * pulse; const r = TK.dev.userData.r * 2.6; KR.pool.scale.set(r, r, 1); }
+  if (KR.rim) KR.rim.color.copy(KR.led);
+  if (pr && pr.btn) { const p = KR.press ? .8 : 1; pr.btn.scale.z += (p - pr.btn.scale.z) * Math.min(1, dt * 18); }
+  // 가끔 기분 이펙트
+  TK.fxT -= dt; if (TK.fxT <= 0) { TK.fxT = 1.6 + Math.random() * 1.4; const fx = KR.st === 'off' ? 'z' : KR.st === 'low' ? 'sweat' : KR.st === 'mid' ? null : (EMO[TK.emo] || {}).fx; if (fx && TK.emoW > .5 && !KR.play) tkFx(fx, 1); }
+  if (TK.fxG) tkFxTick(dt);
+  if (TK.parts && TK.parts.mr_head) TK.headW = TK.parts.mr_head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .32, 0));
+  else if (TK.fig) TK.headW = TK.fig.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .72, 0));
+  krBubble();
+  KR.R.render(KR.scn, KR.cam);
+}
+function krBubble() {
+  const b = $('#krSay'); if (!b || b.hidden) return; const st = $('#kr .kr-stage'); const W = st.clientWidth;
+  const v = TK.headW ? TK.headW.clone().add(new THREE.Vector3(0, .42, 0)).project(KR.cam) : new THREE.Vector3(0, .35, 0), H = st.clientHeight;
+  let x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; const bw = b.offsetWidth, bh = b.offsetHeight; x = Math.max(bw / 2 + 12, Math.min(W - bw / 2 - 12, x + W * .12));
+  const tb = KR.topB || (KR.topB = (() => { const sr = st.getBoundingClientRect(); let m = 0; st.querySelectorAll('.tk-top .tk-ttl,.tk-top .tk-mood,.tk-top .tk-x,.kr-chips').forEach(e => { const r = e.getBoundingClientRect(); if (r.height && r.top - sr.top < sr.height * .4) m = Math.max(m, r.bottom - sr.top); }); return m || 64; })());
+  y = Math.max(bh + tb + 10, y); b.style.transform = `translate(${x - bw / 2}px, ${y - bh}px)`;
+}
+
+// ---------- 손으로 만지기 ----------
+function krInput(cv) {
+  const ray = new THREE.Raycaster(); let d = null;
+  const hit = (e, list) => { const r = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), KR.cam); return list && list.length ? ray.intersectObjects(list, false)[0] : null; };
+  cv.onpointerdown = e => {
+    const pr = TK.dev && TK.dev.userData.parts; d = {x: e.clientX, y: e.clientY, moved: 0, t0: performance.now()}; try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+    if (pr && pr.btn && hit(e, [pr.btn])) { d.btn = true; KR.press = true; SND.sfx('boop'); KR.flash = .8; krHold(true); return; }
+    const hb = TK.pick && hit(e, TK.pick); if (hb) { d.bobo = true; return; }
+    if (KR.charmM && hit(e, [KR.charmM])) { d.charm = true; }
+    if (pr && pr.glass && hit(e, [pr.glass])) d.glass = true;
+    KR.drag = true;
+  };
+  cv.onpointermove = e => {
+    if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.moved += Math.hypot(dx, dy); d.x = e.clientX; d.y = e.clientY;
+    if (d.btn) return;
+    if (d.bobo) { if (d.moved > 10) { TK.pet = Math.min(1.4, TK.pet + Math.hypot(dx, dy) * .006); if (Math.random() < .08) tkFx('heart', 1, {s: .13}); if (TK.pet > 1.1 && !KR.petSaid) { KR.petSaid = 1; SND.sfx('heart'); krSay(pick(['헤헤, 간지러워!', '쓰담쓰담 좋아!', '기분 좋아져!']), 'love'); } } return; }
+    KR.vyaw = dx * .5; KR.yaw += dx * .008;
+  };
+  cv.onpointerup = cv.onpointercancel = () => {
+    if (!d) return; const dd = d; d = null; KR.drag = false;
+    if (dd.btn) { KR.press = false; krHold(false); if (performance.now() - dd.t0 < 1900) krCheck(); return; }
+    if (dd.moved > 8) { if (dd.bobo) setTimeout(() => KR.petSaid = 0, 2500); return; }
+    if (dd.charm) { KR.vswing += 9 * (Math.random() < .5 ? -1 : 1); SND.sfx('chime'); tkFx('spark', 2, {s: .1}); return; }
+    if (dd.bobo) { TK.act = 'jump'; TK.actT = 0; tkFx('ex', 1); SND.sfx('hop'); krSay(pick(['앗, 깜짝이야!', '안녕! 나 여기 있어.', '톡톡, 나 불렀어?']), 'surprised'); return; }
+    if (dd.glass) { SND.sfx('tap'); setTimeout(() => SND.sfx('tap'), 140); TK.look = .5; TK.act = 'wave'; TK.actT = 0; krSay(pick(['똑똑! 유리 너머로 다 보여.', '불렀어? 나 안 자고 있어!', '여기 캡슐 안은 포근해.']), 'happy'); }
+  };
+}
+function krCheck() { // 버튼 톡: 지금 불빛 알려 주기
+  KR.sweep = 1; TK.act = 'wave'; TK.actT = 0; tkFx('spark', 4); const st = KR_ST[KR.st]; const v = KR.prev ? null : krVal(KR.i);
+  krSay(`지금은 ${st.n} 불! ${st.w}.${v != null ? ` (예시 ${Math.round(v)})` : ''}`, st.emo);
+}
+function krHold(on) {
+  const ring = $('#krHold'); clearTimeout(KR.holdT); if (!ring) return;
+  if (on) { ring.hidden = false; ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go'); KR.holdT = setTimeout(() => { KR.press = false; ring.hidden = true; krSos(); }, 2000); }
+  else ring.hidden = true;
+}
+function krSos() {
+  KR.call = 2.2; krBuzz(); SND.sfx('chime'); TK.emo = 'careful'; TK.emoW = 0;
+  krSay('버튼을 꾹 눌렀구나. 어른께 알림을 보냈어. 도움 카드를 보여 주자!', 'careful');
+  toast('보호자에게 알림을 보냈어요 (시연)', 'alert', '#f07e66');
+  setTimeout(() => { if (!KR.on) return; closeKeyring(true); openHelp('card'); }, 2000);
+}
+
+// ---------- 오른쪽 패널 ----------
+function krTab(k, first) {
+  KR.tab = k; KR.play = false; if (k !== 'led') KR.prev = null; if (k !== 'quiz') KR.quiz = null;
+  document.querySelectorAll('#kr [data-kt]').forEach(b => b.setAttribute('aria-selected', b.dataset.kt === k));
+  const B = $('#krBody'); if (!B) return; B.scrollTop = 0;
+  if (k === 'day') krDayUI(); if (k === 'led') krLedUI(); if (k === 'quiz') krQuizUI(); if (k === 'deco') krDecoUI();
+  if (!first) krApply();
+}
+// 오늘 하루: 그래프를 끌어서 그때 불빛 보기
+function krDayUI() {
+  const B = $('#krBody'), n = KR_DAY.length, Wd = 330, Hd = 168, L = 14, Rr = 14, T = 30, Bt = 26;
+  const X = i => L + i / (n - 1) * (Wd - L - Rr), Y = v => T + (1 - (v - 50) / 170) * (Hd - T - Bt);
+  let segs = ''; for (let i = 0; i < n - 1; i++) { const a = KR_DAY[i], b = KR_DAY[i + 1]; if (a == null || b == null) continue; segs += `<line x1="${X(i)}" y1="${Y(a)}" x2="${X(i + 1)}" y2="${Y(b)}" stroke="${KR_ST[krStOf((a + b) / 2)].c}" />`; }
+  const gap = KR_DAY.findIndex(v => v == null), gap2 = KR_DAY.lastIndexOf(null);
+  const ev = KR_EV.map(e => `<g class="kr-ev" data-ei="${e.i}" transform="translate(${X(e.i)},12)"><circle r="10"/><g transform="translate(-7,-7) scale(.58)">${ICON[e.ic] || ''}</g></g>`).join('');
+  const mins = KR_DAY.filter(v => v != null), okP = Math.round(mins.filter(v => krStOf(v) === 'ok').length / mins.length * 100);
+  const cnt = s => { let c = 0, prev = null; KR_DAY.forEach(v => { const x = krStOf(v); if (x === s && prev !== s) c++; prev = x; }); return c; };
+  B.innerHTML = `<div class="kr-sec"><div class="kr-hd"><b class="j">오늘 하루 불빛</b><span>그래프를 끌면 그때 불빛이 키링에 켜져요</span></div>
+    <div class="kr-chart" id="krChart"><svg viewBox="0 0 ${Wd} ${Hd}" preserveAspectRatio="none" aria-label="오늘 하루 예시 그래프">
+      <rect x="${L}" y="${Y(180)}" width="${Wd - L - Rr}" height="${Y(80) - Y(180)}" rx="8" fill="#43b98a" opacity=".1"/><text x="${L + 6}" y="${Y(180) + 13}" font-size="10.5" fill="#2f9a78" font-weight="700">목표 범위</text>
+      ${gap >= 0 ? `<rect x="${X(gap - .5)}" y="${T - 4}" width="${X(gap2 + .5) - X(gap - .5)}" height="${Hd - T - Bt + 8}" fill="#b9b2aa" opacity=".18" rx="6"/>` : ''}
+      <g stroke-width="4" stroke-linecap="round" fill="none">${segs}</g>${ev}
+      ${[0, 6, 12, 18, 24, 28].map(i => `<text x="${X(i)}" y="${Hd - 8}" font-size="10" fill="#9a8c80" text-anchor="middle">${[7, 10, 13, 16, 19, 21][[0, 6, 12, 18, 24, 28].indexOf(i)]}시</text>`).join('')}
+      <g id="krThumb"><line y1="${T - 6}" y2="${Hd - Bt + 4}" stroke="#4a3426" stroke-width="1.5" stroke-dasharray="3 3" opacity=".5"/><circle r="8" fill="#fff" stroke-width="4"/></g></svg></div>
+    <div class="kr-ctl"><button class="kr-rb" id="krPrev" aria-label="30분 전">${ic('rotl')}</button><button class="btn sm" id="krPlay">${KR.play ? '멈추기' : '하루 다시 보기'}</button><button class="kr-rb" id="krNext" aria-label="30분 뒤">${ic('rotr')}</button><span class="kr-time" id="krTime"></span></div>
+    <div class="kr-now" id="krNow"></div>
+    <div class="kr-stats"><span><b style="color:#2f9a78">${okP}%</b>민트 시간</span><span><b style="color:#d8962a">${cnt('mid')}번</b>머스터드</span><span><b style="color:#e0644d">${cnt('low')}번</b>코랄</span><span><b style="color:#8d857d">${cnt('off')}번</b>끊김</span></div></div>`;
+  const ch = $('#krChart'), sv = ch.querySelector('svg');
+  const toI = e => { const r = sv.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * Wd; return Math.max(0, Math.min(n - 1, (x - L) / (Wd - L - Rr) * (n - 1))); };
+  let dn = false; sv.onpointerdown = e => { dn = true; KR.play = false; $('#krPlay').textContent = '하루 다시 보기'; try { sv.setPointerCapture(e.pointerId); } catch (er) {} KR.i = toI(e); krScrubUI(); krApply(); };
+  sv.onpointermove = e => { if (!dn) return; KR.i = toI(e); krScrubUI(); krApply(); };
+  sv.onpointerup = sv.onpointercancel = () => { if (!dn) return; dn = false; KR.i = Math.round(KR.i); krScrubUI(); krApply(); };
+  ch.querySelectorAll('.kr-ev').forEach(g => g.onpointerdown = e => { e.stopPropagation(); KR.play = false; KR.i = +g.dataset.ei; SND.sfx('tap'); krScrubUI(); krApply(); const ev = KR_EV.find(x => x.i === KR.i); if (ev) setTimeout(() => krSay(krEvLine(ev), KR_ST[KR.st].emo), 60); });
+  $('#krPlay').onclick = () => { SND.sfx('tap'); if (KR.play) { KR.play = false; } else { if (KR.i >= n - 1.01) KR.i = 0; KR.play = true; krSay('오늘 하루를 다시 볼게! 불빛을 잘 봐.', 'excited', 'jump'); } $('#krPlay').textContent = KR.play ? '멈추기' : '하루 다시 보기'; };
+  $('#krPrev').onclick = () => { KR.play = false; KR.i = Math.max(0, Math.round(KR.i) - 1); SND.sfx('tap'); krScrubUI(); krApply(); };
+  $('#krNext').onclick = () => { KR.play = false; KR.i = Math.min(n - 1, Math.round(KR.i) + 1); SND.sfx('tap'); krScrubUI(); krApply(); };
+  KR._X = X; KR._Y = Y; krScrubUI();
+}
+function krEvLine(ev) { return {아침: '아침 먹고 나서 불빛이 조금 올라갔어.', '체육 시간': '뛰어놀다가 코랄 불이 켜졌어! 그때 어른께 말했지?', '주스 한 컵': '주스를 마시고 다시 민트로 돌아왔어.', 점심: '점심 뒤에 머스터드 불이 잠깐 켜졌어.', 간식: '간식 시간! 불빛은 그대로 괜찮았어.', '센서 끊김': '센서가 잠깐 떨어졌었어. 회색 불이 켜졌지.', 저녁: '저녁 맛있었지? 조금 올라갔다가 내려왔어.', 잠자기: '잘 자! 밤에도 내가 지켜볼게.'}[ev.n] || ev.n; }
+function krScrubUI() {
+  const th = $('#krThumb'); if (!th || !KR._X) return; const v = krVal(KR.i), st = krStOf(v), x = KR._X(KR.i), y = v == null ? KR._Y(110) : KR._Y(v);
+  th.setAttribute('transform', `translate(${x},0)`); const c = th.querySelector('circle'); c.setAttribute('cy', y); c.setAttribute('stroke', KR_ST[st].c);
+  const tm = $('#krTime'); if (tm) tm.textContent = krTime(KR.i);
+  const ev = KR_EV.slice().reverse().find(e => e.i <= Math.round(KR.i) + .01 && Math.round(KR.i) - e.i <= 2);
+  const nw = $('#krNow'); if (nw) { const S0 = KR_ST[st]; nw.style.setProperty('--c', S0.c); nw.innerHTML = `<span class="kr-sw ${st}"></span><div><b>${S0.n} · ${S0.w}</b><span>${S0.d}</span></div><em>${ev ? `${ic(ev.ic)}${ev.n}` : ''}${v != null ? `<small>예시 ${Math.round(v)} mg/dL</small>` : '<small>값 없음</small>'}</em>`; }
+}
+// 불빛 알아보기: 눌러서 키링에 미리 켜 보기
+function krLedUI() {
+  const B = $('#krBody');
+  B.innerHTML = `<div class="kr-sec"><div class="kr-hd"><b class="j">불빛 알아보기</b><span>카드를 누르면 키링에 그 불빛이 켜져요</span></div>
+    <div class="kr-leds">${KR_ORDER.map(k => { const s = KR_ST[k]; return `<div role="button" tabindex="0" class="kr-lc ${KR.prev === k ? 'on' : ''}" data-lp="${k}" style="--c:${s.c}"><span class="kr-sw ${k}"></span><div class="kr-lt"><b>${s.n} · ${s.w}</b><span>${s.p}</span></div>
+      <div class="kr-how">${s.how.map((t, i) => `<span><i>${i + 1}</i>${t}</span>`).join('')}${k === 'low' ? `<button class="btn sm ghost kr-vib" data-vib="1">${ic('alert')}떨림 느껴 보기</button>` : ''}</div></div>`; }).join('')}</div>
+    <div class="kr-tip">${ic('help')}<span>캡슐 버튼을 <b>꾹 2초</b> 누르면 보호자에게 알림이 가요. 불빛이 어떤 색이든, 몸이 이상하면 바로 어른께 말해요.</span></div></div>`;
+  B.querySelectorAll('[data-lp]').forEach(b => { b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } }; }); B.querySelectorAll('[data-lp]').forEach(b => b.onclick = e => {
+    if (e.target.closest('[data-vib]')) { krBuzz(); toast(navigator.vibrate ? '부르르! 코랄 불일 땐 키링이 이렇게 떨려요' : '이 기기는 떨림을 지원하지 않아요. 실제 키링은 부르르 떨려요', 'alert', '#f07e66'); return; }
+    SND.sfx('tap'); const k = b.dataset.lp; KR.prev = k; B.querySelectorAll('.kr-lc').forEach(x => x.classList.toggle('on', x === b)); KR.st = null; krApply();
+  });
+}
+// 신호 연습: 불빛만 보고 무엇을 할지 고르기
+const KR_Q = {
+  ok: {a: '하던 걸 계속해요', w: ['바로 간식을 먹어요', '센서를 떼어 봐요']},
+  mid: {a: '어른과 정한 대로 해요', w: ['모른 척하고 계속 뛰어요', '혼자서 해결해요']},
+  low: {a: '바로 어른께 말하고 간식 주머니를 챙겨요', w: ['조금 참고 더 놀아요', '아무에게도 말하지 않아요']},
+  off: {a: '센서가 잘 붙어 있는지 어른과 확인해요', w: ['불이 꺼졌으니 괜찮아요', '키링을 세게 흔들어요']},
+};
+function krQuizUI() {
+  const B = $('#krBody'), q = KR.quiz;
+  if (!q) { const today = new Date().toDateString(), done = S.krQuiz === today;
+    B.innerHTML = `<div class="kr-sec"><div class="kr-hd"><b class="j">신호 연습</b><span>키링 불빛만 보고 무엇을 할지 골라요</span></div>
+      <div class="kr-qstart"><img src="${faceImg(curSkin())}" alt=""><p>보보가 불빛을 켜면, 그 불빛일 때 할 일을 골라 줘. 3문제야!</p><button class="btn" id="krQGo">${ic('star')}연습 시작</button><small>${done ? '오늘 연습 완료! 또 해도 좋아요' : '오늘 처음 다 맞히면 토큰 1개'}</small></div></div>`;
+    $('#krQGo').onclick = () => { SND.sfx('start'); const ks = ['low', ...KR_ORDER.filter(k => k !== 'low').sort(() => Math.random() - .5).slice(0, 2)].sort(() => Math.random() - .5); KR.quiz = {ks, n: 0, ok: 0, ans: null}; krQuizUI(); };
+    KR.prev = null; krApply(true); return; }
+  if (q.n >= q.ks.length) {
+    const all = q.ok === q.ks.length, today = new Date().toDateString(); let gift = '';
+    if (all && S.krQuiz !== today) { S.krQuiz = today; save(); addTokens(1, 'keyring'); gift = '<small>토큰 1개를 받았어요!</small>'; }
+    B.innerHTML = `<div class="kr-sec"><div class="kr-qend"><b class="j">${q.ok} / ${q.ks.length}</b><p>${all ? '모두 맞혔어요! 불빛 박사!' : '잘했어요! 틀린 건 불빛 알아보기에서 다시 봐요.'}</p>${gift}<div class="kr-qb"><button class="btn sm" id="krQAgain">${ic('rotr')}다시 하기</button><button class="btn sm ghost" id="krQLed">${ic('star')}불빛 알아보기</button></div></div></div>`;
+    krSay(all ? '와, 전부 맞혔어! 최고야!' : '좋아, 같이 연습하니까 금방 늘겠다!', all ? 'proud' : 'happy', all ? 'cheer' : 'nod'); if (all) tkFx('star', 5);
+    $('#krQAgain').onclick = () => { KR.quiz = null; krQuizUI(); $('#krQGo')?.click(); }; $('#krQLed').onclick = () => krTab('led'); return; }
+  const k = q.ks[q.n], Q = KR_Q[k]; if (!q.opts) q.opts = [Q.a, ...Q.w].sort(() => Math.random() - .5);
+  KR.prev = k; krApply(true); TK.emo = 'calm'; TK.emoW = 0;
+  B.innerHTML = `<div class="kr-sec"><div class="kr-hd"><b class="j">${q.n + 1}번 문제</b><span>키링을 봐요. 불빛이 ${KR_ST[k].p.replace('요', '네요')}</span></div>
+    <div class="kr-qdots">${q.ks.map((_, i) => `<i class="${i < q.n ? 'ok' : i === q.n ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="kr-qs">${q.opts.map((t, i) => `<button class="kr-qo ${q.ans != null ? (t === Q.a ? 'right' : i === q.ans ? 'wrong' : 'dim') : ''}" data-qa="${i}" ${q.ans != null ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>
+    ${q.ans != null ? `<div class="kr-qf" style="--c:${KR_ST[k].c}"><b>${KR_ST[k].n} 불빛 = ${KR_ST[k].w}</b><span>${KR_ST[k].d}</span><button class="btn sm" id="krQNext">${q.n + 1 < q.ks.length ? '다음 문제' : '결과 보기'}</button></div>` : ''}</div>`;
+  B.querySelectorAll('[data-qa]').forEach(b => b.onclick = () => { const i = +b.dataset.qa, right = q.opts[i] === Q.a; q.ans = i; if (right) { q.ok++; SND.sfx('chime'); krSay(pick(['맞아! 정답이야.', '딩동댕! 잘 알고 있네.']), 'happy', 'nod'); tkFx('spark', 4); } else { SND.sfx('boop'); krSay('아쉬워! 정답을 같이 볼까?', 'think', 'tilt'); } krQuizUI(); });
+  const nx = $('#krQNext'); if (nx) nx.onclick = () => { SND.sfx('tap'); q.n++; q.ans = null; q.opts = null; krQuizUI(); };
+}
+// 꾸미기: 줄 색 · 참
+function krDecoUI() {
+  const B = $('#krBody'), cfg = krCfg();
+  B.innerHTML = `<div class="kr-sec"><div class="kr-hd"><b class="j">키링 꾸미기</b><span>줄 색과 참을 골라요. 참은 키링을 돌리면 흔들려요</span></div>
+    <h4 class="kr-sub">줄 색</h4><div class="kr-sws">${KR_STRAPS.map(([k, n, c]) => `<button data-strap="${k}" aria-pressed="${cfg.strap === k}" style="--c:${c}"><i></i><span>${n}</span></button>`).join('')}</div>
+    <h4 class="kr-sub">참</h4><div class="kr-chs">${KR_CHARMS.map(([k, n]) => `<button data-charm="${k}" aria-pressed="${cfg.charm === k}">${krCharmSvg(k)}<span>${n}</span></button>`).join('')}</div>
+    <div class="kr-tip">${ic('smile')}<span>보보 색과 옷은 <button class="kr-link" id="krClo">보보 옷장</button>에서 바꿔요.</span></div></div>`;
+  B.querySelectorAll('[data-strap]').forEach(b => b.onclick = () => { cfg.strap = b.dataset.strap; save(); SND.sfx('pop'); B.querySelectorAll('[data-strap]').forEach(x => x.setAttribute('aria-pressed', x === b)); krStrap(); KR.vswing += 6; krSay('새 줄 예쁘다!', 'happy', 'spin'); });
+  B.querySelectorAll('[data-charm]').forEach(b => b.onclick = () => { cfg.charm = b.dataset.charm; save(); SND.sfx('pop'); B.querySelectorAll('[data-charm]').forEach(x => x.setAttribute('aria-pressed', x === b)); krStrap(); KR.vswing += 8; if (cfg.charm !== 'none') { tkFx('spark', 3); krSay('흔들흔들, 마음에 들어!', 'excited'); } });
+  $('#krClo').onclick = () => { closeKeyring(true); openCloset(); };
+}
+function krCharmSvg(k) {
+  const c = {star: '#ffc94d', heart: '#f590b5', drop: '#7cc6ee', clover: '#6cc7a4'}[k];
+  if (k === 'none') return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#c9c1b8" stroke-width="2" stroke-dasharray="3 3"/></svg>`;
+  const p = {star: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z', heart: 'M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z', drop: 'M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z', clover: 'M12 12a4 4 0 1 1-4-4 4 4 0 1 1 8 0 4 4 0 1 1-4 4 4 4 0 1 1 4 4 4 4 0 1 1-8 0 4 4 0 1 1 4-4z'}[k];
+  return `<svg viewBox="0 0 24 24"><path d="${p}" fill="${c}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+}
+
 // ---------- 시작 ----------
 function fillIcons() {
   $('#rQuest').insertAdjacentHTML('afterbegin', ic('list')); $('#rQuest').style.color = '#f0a733';
@@ -9476,7 +10003,7 @@ function bindUI() {
   bindGarden(); bindPeak(); bindControls(); ACT.fn = villageAct; $('#nearBtn').onclick = () => villageAct('use');
   $('#scrim').onclick = () => closeSheet();
   document.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (VISIT && !curSheet) { endVisit(); return; } if (PEAK.on) { if ($('#pkCard').hidden) endPeak(false); return; } if (GA.on) { if (!$('#gInfoBox').hidden) $('#gInfoBox').hidden = true; else if (!$('#gRv').hidden) { if (GA.shCard) closeShelfCard(); else closeGCard(); } else closeGacha(); renderHUD(); } else closeSheet(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && KR.on) { closeKeyring(); return; } if (e.key === 'Escape') { if (VISIT && !curSheet) { endVisit(); return; } if (PEAK.on) { if ($('#pkCard').hidden) endPeak(false); return; } if (GA.on) { if (!$('#gInfoBox').hidden) $('#gInfoBox').hidden = true; else if (!$('#gRv').hidden) { if (GA.shCard) closeShelfCard(); else closeGCard(); } else closeGacha(); renderHUD(); } else closeSheet(); } });
   $('#rQuest').onclick = openQuests; $('#rBook').onclick = () => openBook(); $('#rMail').onclick = () => visit('post');
   $('#dHome').onclick = () => openGuide3D(); $('#rSky').onclick = cyclePalette; $('#dBoard').onclick = () => openServer(); $('#rGoal').onclick = () => openHub('goal'); $('#dChat').onclick = openChat; $('#dGacha').onclick = () => openGacha(); $('#dRaid').onclick = () => openAdventure();
   $('#zIn').onclick = () => zoomBy(.78); $('#zOut').onclick = () => zoomBy(1.28);
@@ -9487,7 +10014,7 @@ function bindUI() {
       <div class="list" style="margin-top:12px">${[['#43b98a', '민트 · 괜찮아요', '목표 범위 안이에요'], ['#f2b84b', '머스터드 · 배고파요', '조금 벗어났어요. 어른과 정한 대로 해요'], ['#f07e66', '코랄 깜빡임 · 어지러워요', '바로 어른께 말해요'], ['#b9b2aa', '회색 · 연결 끊김', '센서를 확인해요']].map(([c, t, d]) => `<div class="row"><span class="ri" style="background:${c}"></span><span class="rt"><b>${t}</b><span>${d}</span></span></div>`).join('')}</div>
       <div class="demo">그래프와 숫자는 시연용 예시 데이터예요. 실제 서비스에서는 센서(CGM) 값과 보호자 앱이 함께 연결돼요.</div></div>`; openSheet('place'); };
   $('#me').onclick = openProfile; $('#me').setAttribute('role', 'button'); $('#me').tabIndex = 0; $('#me').onkeydown = e => { if (e.key === 'Enter') openProfile(); };
-  $('#body').onclick = bodyInfo; $('#body').onkeydown = e => { if (e.key === 'Enter') bodyInfo(); };
+  $('#body').onclick = () => openKeyring(); $('#body').onkeydown = e => { if (e.key === 'Enter') openKeyring(); };
 }
 // v17.3: 이름은 직접 쓰기 (추천 이름은 눌러서 채우기만)
 function cleanNick(raw) {
@@ -9524,7 +10051,7 @@ function intro(ready) {
 }
 async function boot() {
   newDay(); fillIcons(); renderHUD(); renderBody(); setInterval(renderBody, 60000);
-  bindUI(); bindChat(); featuresInit(); try { tutInit(); } catch (e) {} try { mpBar(); } catch (e) {} intro();
+  bindUI(); bindChat(); featuresInit(); try { tutInit(); } catch (e) {} try { frInit(); } catch (e) { console.warn('frail', e); } try { mpBar(); } catch (e) {} intro();
   const prog = k => { $('#iLoad').style.width = Math.round(k * 100) + '%'; };
   try { await init3D(prog); } catch (e) { console.error(e); $('#iMsg').textContent = '3D 마을을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
   worldInit(); buildGraph(); buildPlates(); bindView(); buildWalkMap(); worldAfterWalk();
@@ -9540,7 +10067,7 @@ async function boot() {
   comState(); renderGoalChip();
   lightUpNet().then(() => { initCommunity(); const im = $('#iMsg'); if (im) im.textContent = ROOM ? '준비됐어요! 같은 링크를 연 친구와 함께 놀 수 있어요.' : '준비됐어요!'; });
   lightUpVoice();
-  Object.assign(window, {NET_: () => ({kind: NET_KIND, me: ME_ID, live: typeof COM !== "undefined" && COM.live, code: myCode(), fr: S.fr, friends: typeof COM !== "undefined" && COM.friends ? [...COM.friends.values()].map(f => f.nick) : null}), TUT, tutStart, tutGo, tutEnd, TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand});
+  Object.assign(window, {krHold, krSos, krCheck, krScrubUI, krApply, krStrap, KR, openKeyring, closeKeyring, krTab, FR, frRender, frPop, NET_: () => ({kind: NET_KIND, me: ME_ID, live: typeof COM !== "undefined" && COM.live, code: myCode(), fr: S.fr, friends: typeof COM !== "undefined" && COM.friends ? [...COM.friends.values()].map(f => f.nick) : null}), TUT, tutStart, tutGo, tutEnd, TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand});
   Object.defineProperty(window, 'S', {get: () => S, configurable: true}); Object.defineProperty(window, 'CHARS', {get: () => CHARS, configurable: true});
   window.__ready = true;
 }
