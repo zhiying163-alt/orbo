@@ -1902,6 +1902,7 @@ body.kr-open #toasts{z-index:70}
 .kr-ft-s{display:none}
 @media (max-width:820px),(max-height:520px){ .kr-ft-l{display:none}.kr-ft-s{display:inline}.kr-ft{padding-top:6px} }
 @media (max-height:520px){ .kr-tabs button span{white-space:nowrap;font-size:10.5px}.kr-tabs{gap:2px;padding-left:8px;padding-right:8px} }
+.admin-tag{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;padding:5px 12px;border-radius:99px;background:#3d3332;color:#fff4e6;font:700 11.5px/1 var(--fp,sans-serif);letter-spacing:.02em;pointer-events:none;opacity:.85}
 </style>
 <div id="view"><div id="plates"></div></div>
 
@@ -2239,7 +2240,7 @@ const GOLD_T = {id:'gold', c:'#f2b84b', f:'none'};
 const miriImg = t => A(t && t !== 'mint' && (t === 'gold' || TINTS.some(x => x.id === t)) ? 'i_miri_' + t : 'i_miri');
 const tintOf = id => id === 'gold' ? GOLD_T : TINTS.find(t => t.id === id) || TINTS[0];
 const NICK_A = ['몽글', '반짝', '포근', '씩씩', '말랑', '싱긋', '보송', '데굴'], NICK_B = ['사과', '구름', '별', '물방울', '고구마', '딸기', '토끼', '새싹'];
-const KEY = 'miri-village-v1';
+const KEY = window.__ADMIN ? 'orbo-admin-v1' : 'miri-village-v1';
 function fresh() {
   return {v:1, nick:'', tint:'mint', lv:1, xp:0, tokens:6, cards:{}, read:{}, quizOk:{}, friends:{}, decor:{}, yard:[null, null, null, null, null], records:[], day:'', quests:[], qdone:{}, counters:{}, letters:{}, cheered:{}, raids:0, streak:{}, chat:[], seenGacha:0, plates:0, scenes:0};
 }
@@ -6171,7 +6172,7 @@ async function lightUpNet() {
     if (USER) ME_ID = await USER.id().catch(() => null);
   } else {
     // v17.4 깃허브(일반 웹): Supabase 친구 서버 (설정이 있을 때만)
-    try { const r = await lightUpSB(); if (r) { ME_ID = r.uid; db = r.db; room = r.room; NET_KIND = 'sb'; } } catch (e) { console.warn('친구 서버 연결 실패', e); }
+    try { const r = window.__ADMIN ? null : await lightUpSB(); if (r) { ME_ID = r.uid; db = r.db; room = r.room; NET_KIND = 'sb'; } } catch (e) { console.warn('친구 서버 연결 실패', e); }
     if (!db) return;
   }
   ROOM = room;
@@ -9988,6 +9989,30 @@ function krCharmSvg(k) {
   return `<svg viewBox="0 0 24 24"><path d="${p}" fill="${c}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 }
 
+// ---------- 관리자용: 전체 잠금 해제 (시연·심사용) ----------
+// window.__ADMIN 이 있을 때만. 일반 버전과 저장 공간을 따로 써서 섞이지 않아요.
+const ADMIN = !!window.__ADMIN;
+function adminFill() {
+  if (!ADMIN) return;
+  S.tokens = Math.max(S.tokens || 0, 999); S.lv = Math.max(S.lv || 1, 12); S.xp = S.xp || 0;
+  CARDS.forEach(c => { if (!S.cards[c.id]) S.cards[c.id] = Date.now(); });
+  FOODS.forEach(f => { S.friends[f.id] = Math.max(S.friends[f.id] || 0, 1); });
+  DECOR.forEach(d => { S.decor[d.id] = Math.max(S.decor[d.id] || 0, 3); });
+  S.skins = S.skins || {}; S.skins.gold = 1;
+  S.mskin = S.mskin || {}; SKINS.forEach(k => { if (k.id !== 'base') S.mskin[k.id] = 1; });
+  S.badges = S.badges || {}; try { BADGES.forEach(b => { if (!S.badges[b.id]) S.badges[b.id] = Date.now(); }); } catch (e) {}
+  S.buddy = S.buddy || {aff: 0, day: '', got: 0}; S.buddy.aff = Math.max(S.buddy.aff || 0, 150);
+  S.peakWins = Math.max(S.peakWins || 0, 5); S.wins = Math.max(S.wins || 0, 5); S.raids = Math.max(S.raids || 0, 5);
+  S.tut = 1; S.read = S.read || {}; CARDS.forEach(c => S.read[c.id] = 1);
+  S.quizOk = S.quizOk || {}; CARDS.forEach(c => S.quizOk[c.id] = 1);
+  try { const keys = [...SPOTS.map(s => s.key), ...Object.keys(PLACES)]; keys.forEach(k => markVisit(k)); } catch (e) {}
+  if (!S.nick) S.nick = '관리자';
+  save();
+}
+function adminBadge() {
+  if (!ADMIN) return; const b = document.createElement('div'); b.className = 'admin-tag'; b.textContent = '관리자 · 전체 해제'; document.body.appendChild(b);
+}
+
 // ---------- 시작 ----------
 function fillIcons() {
   $('#rQuest').insertAdjacentHTML('afterbegin', ic('list')); $('#rQuest').style.color = '#f0a733';
@@ -10051,7 +10076,7 @@ function intro(ready) {
 }
 async function boot() {
   newDay(); fillIcons(); renderHUD(); renderBody(); setInterval(renderBody, 60000);
-  bindUI(); bindChat(); featuresInit(); try { tutInit(); } catch (e) {} try { frInit(); } catch (e) { console.warn('frail', e); } try { mpBar(); } catch (e) {} intro();
+  bindUI(); bindChat(); featuresInit(); try { tutInit(); } catch (e) {} try { frInit(); } catch (e) { console.warn('frail', e); } try { mpBar(); } catch (e) {} try { adminFill(); adminBadge(); } catch (e) { console.warn('admin', e); } intro();
   const prog = k => { $('#iLoad').style.width = Math.round(k * 100) + '%'; };
   try { await init3D(prog); } catch (e) { console.error(e); $('#iMsg').textContent = '3D 마을을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
   worldInit(); buildGraph(); buildPlates(); bindView(); buildWalkMap(); worldAfterWalk();
@@ -10067,7 +10092,7 @@ async function boot() {
   comState(); renderGoalChip();
   lightUpNet().then(() => { initCommunity(); const im = $('#iMsg'); if (im) im.textContent = ROOM ? '준비됐어요! 같은 링크를 연 친구와 함께 놀 수 있어요.' : '준비됐어요!'; });
   lightUpVoice();
-  Object.assign(window, {krHold, krSos, krCheck, krScrubUI, krApply, krStrap, KR, openKeyring, closeKeyring, krTab, FR, frRender, frPop, NET_: () => ({kind: NET_KIND, me: ME_ID, live: typeof COM !== "undefined" && COM.live, code: myCode(), fr: S.fr, friends: typeof COM !== "undefined" && COM.friends ? [...COM.friends.values()].map(f => f.nick) : null}), TUT, tutStart, tutGo, tutEnd, TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand});
+  Object.assign(window, {adminFill, krHold, krSos, krCheck, krScrubUI, krApply, krStrap, KR, openKeyring, closeKeyring, krTab, FR, frRender, frPop, NET_: () => ({kind: NET_KIND, me: ME_ID, live: typeof COM !== "undefined" && COM.live, code: myCode(), fr: S.fr, friends: typeof COM !== "undefined" && COM.friends ? [...COM.friends.values()].map(f => f.nick) : null}), TUT, tutStart, tutGo, tutEnd, TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand});
   Object.defineProperty(window, 'S', {get: () => S, configurable: true}); Object.defineProperty(window, 'CHARS', {get: () => CHARS, configurable: true});
   window.__ready = true;
 }
