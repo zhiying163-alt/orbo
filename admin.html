@@ -10060,6 +10060,8 @@ function adminFill() {
   S.tokens = Math.max(S.tokens || 0, 999); S.lv = Math.max(S.lv || 1, 12); S.xp = S.xp || 0;
   CARDS.forEach(c => { if (!S.cards[c.id]) S.cards[c.id] = Date.now(); });
   FOODS.forEach(f => { S.friends[f.id] = Math.max(S.friends[f.id] || 0, 1); });
+  FRIENDS.forEach(f => { S.friends[f.id] = Math.max(S.friends[f.id] || 0, 1); }); // 사과·연어 같은 음식 친구들
+  try { const w = wst(); Object.keys(SSR).forEach(k => { w.ssr[k] = Math.max(w.ssr[k] || 0, 1); }); } catch (e) {}
   DECOR.forEach(d => { S.decor[d.id] = Math.max(S.decor[d.id] || 0, 3); });
   S.skins = S.skins || {}; S.skins.gold = 1;
   S.mskin = S.mskin || {}; SKINS.forEach(k => { if (k.id !== 'base') S.mskin[k.id] = 1; });
