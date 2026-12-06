@@ -9661,12 +9661,20 @@ function tkPose(dt, t) {
   }
   if (P.blush) P.blush.forEach(b => { b.material.opacity += (blush * .9 - b.material.opacity) * Math.min(1, dt * 4); });
   TK.dizzyT = Math.max(0, (TK.dizzyT || 0) - dt); TK.pout = Math.max(0, (TK.pout || 0) - dt);
-  // v21 디바이스 안 보보(보보톡·내 키링)는 LED 점 얼굴만 — 기분·동작·불빛 상태에 따라 기본·스마일·당황·어질·연결 끊김
+  // v21.1 보보톡 = 팀 표정 샘플 7가지만 / 내 키링 = 디바이스 LED 점 얼굴만
   const kr = typeof KR !== 'undefined' && KR.on, joy = ['happy', 'excited', 'love', 'proud'].includes(E) || TK.pet > .35 || ['cheer', 'slap', 'tickle', 'eat', 'hug', 'dance'].includes(a);
-  let lk, lc, li = 1.7;
-  if (kr) { const st = KR.st; lk = st === 'off' ? 'offline' : st === 'low' ? 'low' : st === 'mid' ? 'high' : joy ? 'happy' : 'ok'; lc = KR_ST[st].c; if (st === 'off') { lc = '#8a8178'; li = 1; } }
-  else { lk = TK.dizzyT > 0 ? 'low' : TK.pout > 0 || ['surprised', 'worried', 'careful', 'sad'].includes(E) ? 'high' : E === 'sleepy' ? 'offline' : joy || TK.breath > 0 ? 'happy' : 'ok'; lc = (EMO[E] || EMO.calm).c; if (lk === 'low') lc = '#f07e66'; }
-  setFace(g, null); setLed(g, lk, kr && lk === 'offline' ? lc : ledVivid(lc), li);
+  if (kr) {
+    const st = KR.st, lk = st === 'off' ? 'offline' : st === 'low' ? 'low' : st === 'mid' ? 'high' : joy ? 'happy' : 'ok';
+    setFace(g, null); setLed(g, lk, st === 'off' ? '#8a8178' : ledVivid(KR_ST[st].c), st === 'off' ? 1 : 1.7);
+  } else {
+    let fk = TK_FACE[E] ?? null;
+    if (TK.think) fk = null;
+    if (a === 'tickle' || a === 'eat' || a === 'slap' || a === 'cheer') fk = 'excited';
+    if (a === 'hug' || TK.pet > .35 || TK.breath > 0) fk = 'smile';
+    if (TK.dizzyT > 0) fk = 'dizzy';
+    if (TK.pout > 0) fk = 'angry';
+    setLed(g, null); setFace(g, fk);
+  }
 }
 function ledVivid(hex) { const c = new THREE.Color(hex), h = {}; c.getHSL(h); return '#' + c.setHSL(h.h, Math.max(h.s, .9), Math.min(.56, Math.max(.46, h.l))).getHexString(); }
 const TK_FACE = {happy: 'smile', excited: 'excited', love: 'smile', calm: null, think: null, surprised: 'surprised', sad: 'cry', worried: null, sleepy: 'sleepy', proud: 'excited', careful: 'surprised'};
