@@ -413,6 +413,8 @@ h3.sec small{font:600 11.5px/1 var(--fp);color:var(--ink3)}
 
 /* 커뮤니티 */
 .hub{padding:0 20px 6px;background:var(--paper)}
+.sheet:has(> .hub){background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
+.sheet:has(> .hub) > .sh-hd{background:var(--paper)}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:18px;background:var(--cream)}
 .tabs button{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 4px;border-radius:14px;font:700 13px/1 var(--fp);color:var(--ink3);transition:.2s}
 .tabs button svg{width:17px;height:17px}
@@ -1541,7 +1543,7 @@ h3.sec small{font:600 11.5px/1 var(--fp);color:var(--ink3)}
 .clo-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .clo-hd small{font:700 10.5px/1 var(--fp);letter-spacing:.16em;color:var(--mintD)}
 .clo-hd h2{margin:4px 0 0;font:400 26px/1.1 Byeolbyeol,var(--fp);color:#5a3f2e}
-.clo-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:5px;border-radius:18px;background:rgba(61,47,40,.06)}
+.clo-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px;border-radius:18px;background:rgba(61,47,40,.06)}
 .clo-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;padding:8px 4px 7px;border-radius:14px;background:transparent;color:var(--ink3);font:700 12px/1 var(--fp);cursor:pointer;transition:background .25s,color .25s,transform .2s}
 .clo-tabs button svg{width:19px;height:19px}
 .clo-tabs button.on{background:#fff;color:var(--mintD);box-shadow:0 4px 12px -6px rgba(47,154,120,.6);transform:translateY(-1px)}
@@ -1903,6 +1905,8 @@ body.kr-open #toasts{z-index:70}
 @media (max-width:820px),(max-height:520px){ .kr-ft-l{display:none}.kr-ft-s{display:inline}.kr-ft{padding-top:6px} }
 @media (max-height:520px){ .kr-tabs button span{white-space:nowrap;font-size:10.5px}.kr-tabs{gap:2px;padding-left:8px;padding-right:8px} }
 .admin-tag{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;padding:5px 12px;border-radius:99px;background:#3d3332;color:#fff4e6;font:700 11.5px/1 var(--fp,sans-serif);letter-spacing:.02em;pointer-events:none;opacity:.85}
+.ct .pic.face{background:radial-gradient(70% 70% at 50% 40%,#fff,color-mix(in srgb,var(--c) 32%,#fff))}
+.ct .pic.face img{width:100%;height:100%}
 </style>
 <div id="view"><div id="plates"></div></div>
 
@@ -2360,6 +2364,25 @@ async function glbData(name) {
   // 링크용: 모델은 gzip+base64 텍스트로 올려 둠 (아티팩트가 .glb 형식을 직접 내보내지 않음)
   const r = await fetch('a/' + name + '.glb.txt'); if (!r.ok) throw new Error('model ' + name); return (await gunzip(unB64((await r.text()).trim()))).buffer;
 }
+
+// 모델 안의 그림(보보 머리 텍스처)을 blob 주소 없이 바로 읽기: 미리보기 창에서는 blob 주소 불러오기가 실패해 머리가 통째로 사라졌음
+const _BLOBS = new Map();
+try {
+  const _cou = URL.createObjectURL.bind(URL), _rou = URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL = o => { const u = _cou(o); if (o instanceof Blob) _BLOBS.set(u, o); return u; };
+  URL.revokeObjectURL = u => { _BLOBS.delete(u); return _rou(u); };
+  const _ibl = THREE.ImageBitmapLoader.prototype.load;
+  THREE.ImageBitmapLoader.prototype.load = function (url, onLoad, onProgress, onError) {
+    const b = _BLOBS.get(url); if (!b) return _ibl.call(this, url, onLoad, onProgress, onError);
+    createImageBitmap(b, Object.assign({colorSpaceConversion: 'none'}, this.options)).then(bm => { onLoad && onLoad(bm); }, e => { onError ? onError(e) : console.error(e); });
+  };
+  const _il = THREE.ImageLoader.prototype.load;
+  THREE.ImageLoader.prototype.load = function (url, onLoad, onProgress, onError) {
+    const b = _BLOBS.get(url); if (!b) return _il.call(this, url, onLoad, onProgress, onError);
+    const img = document.createElementNS('http://www.w3.org/1999/xhtml', 'img'), fr = new FileReader();
+    fr.onload = () => { img.onload = () => onLoad && onLoad(img); img.onerror = e => onError && onError(e); img.src = fr.result; }; fr.onerror = e => onError && onError(e); fr.readAsDataURL(b); return img;
+  };
+} catch (e) { console.warn('blob patch', e); }
 const LOADER = () => { const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); return l; };
 async function loadGLB(name) { const buf = await glbData(name); return await new Promise((res, rej) => LOADER().parse(buf, '', res, rej)); }
 function loadTex(n, srgb) { return new Promise(res => { new THREE.TextureLoader().load(A(n), t => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.flipY = false; res(t); }, undefined, () => res(null)); }); }
@@ -2418,6 +2441,7 @@ async function init3D(onProgress = () => {}) {
   CHAR_ROOT = new THREE.Group(); SCN.add(CHAR_ROOT);
   clouds3();
   const [mg, dg, ...fr] = await Promise.all([loadGLB('miri'), loadGLB('decor'), ...FRIENDS.map(f => loadGLB('fr_' + f.spr).catch(() => null))]);
+  await faceKit(); // v19 표정 키트를 먼저 (보보 모델에 붙임)
   MODELS.miri = prepMiri(mg.scene);
   // 분수 위 보보 동상 → 새 보보
   if (GROUPS3.fountain) { const olds = []; GROUPS3.fountain.traverse(o => { if (o.isMesh && /^(Miri cream to mint gradient|Cocoa\.001|Apricot silicone\.001)$/.test(o.material && o.material.name)) olds.push(o); }); swapMiriInto(GROUPS3.fountain, olds, {yaw: THREE.MathUtils.degToRad(34), still: true}); } MODELS.decor = dg.scene; FRIENDS.forEach((f, i) => { if (fr[i]) MODELS['fr_' + f.spr] = fr[i].scene; });
@@ -2805,6 +2829,51 @@ function _deepenVC(g) { // 꼭짓점 색(선형)도 같은 규칙으로
   for (let i = 0; i < C.count; i++) { c.setRGB(C.getX(i), C.getY(i), C.getZ(i)).convertLinearToSRGB(); _deepen(c).convertSRGBToLinear(); C.setXYZ(i, c.r, c.g, c.b); }
   C.needsUpdate = true;
 }
+const _VA = new THREE.Color(), _VB = new THREE.Color();
+function _vivid(c) { // sRGB 색: 스킨(고양이·탐험가) 꼭짓점 색을 기본 보보 팔레트처럼 또렷하게
+  const h = {}; c.getHSL(h); const w = Math.max(0, Math.min(1, 1 - h.s / .15));
+  const l2 = h.l > .6 ? h.l - (h.l - .6) * (w > .5 ? .16 : .22) : h.l;
+  let hh = h.h; if (hh > .4 && hh < .56) hh += (.42 - hh) * .5; // 청록 → 기본 보보 민트 쪽으로
+  _VB.setHSL(hh, Math.min(1, h.s * 1.3 + .08), l2);
+  if (w > 0) { _VA.setHSL(.075, .5, l2); _VB.lerp(_VA, w); } // 거의 무채색(회색빛 흰색) → 따뜻한 크림
+  return c.copy(_VB);
+}
+function _vividVC(g) {
+  const C = g.attributes.color; if (!C) return; const c = new THREE.Color();
+  for (let i = 0; i < C.count; i++) { c.setRGB(C.getX(i), C.getY(i), C.getZ(i)).convertLinearToSRGB(); _vivid(c).convertSRGBToLinear(); C.setXYZ(i, c.r, c.g, c.b); }
+  C.needsUpdate = true;
+}
+function _phongSubArrays(P, N, C, cs, I, levels) { // Phong tessellation 1→4 (keeps original vertices, rounds silhouette)
+  // weld by position so the split seams of the source mesh share new edge points
+  const nv = P.length / 3, key = new Map(), W = new Int32Array(nv); let nw = 0;
+  for (let v = 0; v < nv; v++) { const k = Math.round(P[3 * v] * 1e5) + ',' + Math.round(P[3 * v + 1] * 1e5) + ',' + Math.round(P[3 * v + 2] * 1e5); let w = key.get(k); if (w === undefined) { w = nw++; key.set(k, w); } W[v] = w; }
+  let p = new Float32Array(nw * 3), n = new Float32Array(nw * 3), c = C ? new Float32Array(nw * cs) : null; const cnt = new Uint16Array(nw);
+  for (let v = 0; v < nv; v++) { const w = W[v]; cnt[w]++; for (let r = 0; r < 3; r++) { p[3 * w + r] = P[3 * v + r]; n[3 * w + r] += N[3 * v + r]; } if (c) for (let r = 0; r < cs; r++) c[cs * w + r] += C[cs * v + r]; }
+  for (let w = 0; w < nw; w++) { const l = Math.hypot(n[3 * w], n[3 * w + 1], n[3 * w + 2]) || 1; for (let r = 0; r < 3; r++) n[3 * w + r] /= l; if (c) for (let r = 0; r < cs; r++) c[cs * w + r] /= cnt[w]; }
+  let idx = Array.from(I, i => W[i]);
+  for (let L = 0; L < levels; L++) {
+    const em = new Map(), P2 = Array.from(p), N2 = Array.from(n), C2 = c ? Array.from(c) : null; let cur = p.length / 3;
+    const mid = (a, b) => { const k = a < b ? a * 1e7 + b : b * 1e7 + a; let m = em.get(k); if (m !== undefined) return m; m = cur++; em.set(k, m);
+      const M = [0, 1, 2].map(r => (p[3 * a + r] + p[3 * b + r]) / 2);
+      const proj = (v) => { const d = (M[0] - p[3 * v]) * n[3 * v] + (M[1] - p[3 * v + 1]) * n[3 * v + 1] + (M[2] - p[3 * v + 2]) * n[3 * v + 2]; return [0, 1, 2].map(r => M[r] - d * n[3 * v + r]); };
+      const pa = proj(a), pb = proj(b); for (let r = 0; r < 3; r++) P2.push(M[r] * .25 + (pa[r] + pb[r]) / 2 * .75);
+      let nx = n[3 * a] + n[3 * b], ny = n[3 * a + 1] + n[3 * b + 1], nz = n[3 * a + 2] + n[3 * b + 2]; const l = Math.hypot(nx, ny, nz) || 1; N2.push(nx / l, ny / l, nz / l);
+      if (C2) for (let r = 0; r < cs; r++) C2.push((c[cs * a + r] + c[cs * b + r]) / 2); return m; };
+    const ni = [];
+    for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], d = idx[t + 2], ab = mid(a, b), bd = mid(b, d), da = mid(d, a); ni.push(a, ab, da, ab, b, bd, da, bd, d, ab, bd, da); }
+    p = Float32Array.from(P2); n = Float32Array.from(N2); c = C2 ? Float32Array.from(C2) : null; idx = ni;
+  }
+  return {P: p, N: n, C: c, I: Uint32Array.from(idx)};
+}
+function _smoothSkinPart(g, name) { // 스킨 모델을 기본 보보처럼 매끈하게
+  if (!g.index || !g.attributes.normal) return g;
+  const n = g.attributes.position.count;
+  if (n > 20000) { g.computeVertexNormals(); return g; } // 촘촘한 머리·몸통·밴드: 8비트 노멀 대신 부드러운 실수 노멀
+  if (n > 1200 || !/팔|다리|눈|코/.test(name) || /렌즈/.test(name)) return g;
+  const C = g.attributes.color, r = _phongSubArrays(g.attributes.position.array, g.attributes.normal.array, C ? C.array : null, C ? C.itemSize : 0, g.index.array, 2);
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(r.P, 3)); o.setAttribute('normal', new THREE.BufferAttribute(r.N, 3));
+  if (r.C) o.setAttribute('color', new THREE.BufferAttribute(r.C, C.itemSize)); o.setIndex(new THREE.BufferAttribute(r.I, 1)); o.computeVertexNormals(); return o;
+}
 // v15 다듬기: 눈 반짝이 + 볼터치 + 팔 색을 몸과 맞추기
 function refineMiri(root) {
   root.updateMatrixWorld(true);
@@ -2848,7 +2917,10 @@ function prepMiri(scene) {
   const root = new THREE.Group(); root.name = 'miri_root';
   const body = new THREE.Group(); body.name = 'mr_body'; root.add(body);
   // 머리: 머리·코, 눈은 따로 (깜빡임)
-  const hs = pick(/머리/), skull = hs.filter(p => p.mat.map).map(p => mesh(p.g, p.mat, 'mr_skull')), nose = hs.filter(p => !p.mat.map && !isEye(p)).map(p => mesh(p.g, p.mat, 'mr_nose'));
+  const hs = pick(/머리/);
+  let skP = hs.filter(p => p.mat.map);
+  if (!skP.length) { const ne = hs.filter(p => !isEye(p)), hgt = p => { p.g.computeBoundingBox(); const b = p.g.boundingBox; return b.max.y - b.min.y; }; if (ne.length) { const top = ne.reduce((a, b) => hgt(b) > hgt(a) ? b : a); skP = [top]; top.mat.color.set('#f6e3d3').convertSRGBToLinear(); } } // 텍스처를 못 읽어도 머리는 크림색으로 보이게
+  const skull = skP.map(p => mesh(p.g, p.mat, 'mr_skull')), nose = hs.filter(p => !skP.includes(p) && !isEye(p)).map(p => mesh(p.g, p.mat, 'mr_nose'));
   const hb = _bb(skull), hp = new THREE.Vector3((hb.min.x + hb.max.x) / 2, hb.min.y + (hb.max.y - hb.min.y) * .15, (hb.min.z + hb.max.z) / 2);
   const head = _pivot('mr_head', [...skull, ...nose], hp); body.add(head);
   hs.filter(isEye).forEach(p => { const [L, R] = _splitX(p.g); [['L', L], ['R', R]].forEach(([sd, g]) => { if (!g.index.count) return; const m = mesh(g, p.mat, 'mr_eye'); const c = _bb([m]).getCenter(new THREE.Vector3()); const e = _pivot('mr_eye' + sd, [m], c); e.position.sub(hp); head.add(e); }); });
@@ -2877,6 +2949,7 @@ function prepMiri(scene) {
   });
   root.userData.isNewMiri = true; root.userData.headTex = headTex0;
   try { refineMiri(root); } catch (e) { console.warn('refine', e); }
+  faceForPrepped(root); // v19 표정 7가지
   return root;
 }
 function cloneMiri(src) { return SkeletonUtils.clone(src); }
@@ -2925,10 +2998,10 @@ function tintNewMiri(root, tint) {
   const src0 = MODELS.miri && MODELS.miri.userData.headTex;
   root.traverse(o => {
     if (!o.isMesh || o.material.isMeshBasicMaterial) return; o.material = o.material.clone();
-    if (o.geometry.attributes.color && tint !== 'gold' && !/mr_acc|mr_orbm/.test(o.name)) o.geometry = miriTintVC(o.geometry, tint);
+    if (o.geometry.attributes.color && tint !== 'gold' && !/mr_acc|mr_orbm|mr_fx/.test(o.name)) o.geometry = miriTintVC(o.geometry, tint);
     if (o.material.map) o.material.map = miriTintTex(_ORIG_TEX.get(o.material.map) || src0 || o.material.map, tint);
     if (o.material.map && tint !== 'gold') { const tc = {peach: '#ffb48c', lilac: '#c7b2f4', lemon: '#f7e07e', sky: '#9fd2f3'}[tint]; if (tc) o.material.color.set('#f0d9c4').lerp(new THREE.Color(tc), .32); }
-    if (tint === 'gold' && !/eye|mr_acc|mr_orbm/.test(o.name)) { if (o.material.map) o.material.color.set('#f6c55c'); o.material.metalness = .55; o.material.roughness = .3; if (!o.material.map) o.material.color.lerp(new THREE.Color('#e7b24a'), .7); o.material.emissive = new THREE.Color('#4a3000'); o.material.emissiveIntensity = .2; }
+    if (tint === 'gold' && !/eye|mr_acc|mr_orbm|mr_fx/.test(o.name)) { if (o.material.map) o.material.color.set('#f6c55c'); o.material.metalness = .55; o.material.roughness = .3; if (!o.material.map) o.material.color.lerp(new THREE.Color('#e7b24a'), .7); o.material.emissive = new THREE.Color('#4a3000'); o.material.emissiveIntensity = .2; }
   });
 }
 function rigOf(obj) {
@@ -2991,6 +3064,7 @@ function statueTick(dt, t) {
     if (!s.obj.parent) continue;
     s.obj.getWorldPosition(_sv); const moving = !s.still && _sv.distanceTo(s.lp) > dt * .05; s.lp.copy(_sv);
     animRig(s, t, moving, dt); s.blinkT -= dt; if (s.blinkT < 0) { s.blinkT = 2 + Math.random() * 3; rigBlink(s); }
+    s.faceT = (s.faceT ?? 6 + Math.random() * 6) - dt; if (s.faceT < 0) { s.faceT = 9 + Math.random() * 8; faceFor(s.obj, pick(isNightNow() ? ['sleepy', 'smile'] : ['smile', 'excited', 'smile', 'surprised']), 3.2); }
   }
 }
 // ---------- 마스코트 스킨 (팀 모델: 고글·별 고리·고양이) ----------
@@ -3004,9 +3078,10 @@ function prepSkin(scene) {
   scene.updateMatrixWorld(true);
   const src = []; scene.traverse(o => { if (o.isMesh) src.push(o); });
   const box = new THREE.Box3(), mats = new Map();
-  const parts = src.map(o => { const g = _plain(o.geometry); g.applyMatrix4(o.matrixWorld); g.computeBoundingBox(); box.union(g.boundingBox);
+  const vcSkin = src.some(o => o.geometry.attributes.color);
+  const parts = src.map(o => { let g = _plain(o.geometry); g.applyMatrix4(o.matrixWorld); if (vcSkin) g = _smoothSkinPart(g, o.name); g.computeBoundingBox(); box.union(g.boundingBox);
     if (!mats.has(o.material)) { const m = _toMapMat(o.material); if (o.geometry.attributes.color) { m.vertexColors = true; m.color.set('#ffffff'); } mats.set(o.material, m); }
-    if (g.attributes.color) _deepenVC(g);
+    if (g.attributes.color) _vividVC(g);
     return {name: o.name, g, mat: mats.get(o.material)}; });
   const s = MIRI_H / (box.max.y - box.min.y), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
   const M = new THREE.Matrix4().makeScale(s, s, s).multiply(new THREE.Matrix4().makeTranslation(-cx, -box.min.y, -cz));
@@ -3039,11 +3114,172 @@ function prepSkin(scene) {
   if (orb.length) { const sw = orb.filter(o => (o.geometry.boundingBox.max.x - o.geometry.boundingBox.min.x) > MIRI_H * .3); const c = _bb(sw.length ? sw : orb).getCenter(new THREE.Vector3()); const g = new THREE.Group(); g.name = 'mr_orbit'; g.position.copy(c); head.add(g); orb.forEach(o => { head.remove(o); o.position.copy(c).negate(); g.add(o); }); }
   root.userData.isNewMiri = true; root.userData.isSkin = true;
   try { refineMiri(root); } catch (e) { console.warn('refine', e); }
+  faceForPrepped(root); // v19 표정 7가지
   return root;
 }
 function skinModel(id) { const sk = SKINS.find(x => x.id === id); return (sk && sk.glb && MODELS[sk.glb]) || MODELS.miri; }
 async function loadSkins() {
+  await faceKit();
   for (const sk of SKINS) { if (!sk.glb || MODELS[sk.glb]) continue; try { const g = await loadGLB(sk.glb); MODELS[sk.glb] = prepSkin(g.scene); } catch (e) { console.warn('skin', sk.id, e); } }
+}
+
+
+// ---------- v19 표정: 팀 표정 샘플(7가지)을 모든 보보에 ----------
+// 표정 키트(expr_kit.glb): 냥냥 보보 표정 샘플에서 눈·눈썹·입·볼터치·이펙트만 떼어,
+// 두 눈 사이 거리를 1로 하는 얼굴 좌표(u 오른쪽, v 위, h 얼굴 겉면에서 뜬 높이)로 저장해 둔 것.
+// 보보마다 두 눈 위치와 얼굴 겉면 깊이 지도를 재서 그 얼굴에 맞게 다시 붙임 → 기본·별빛·냥냥·탐험가·앉은 보보 모두 같은 표정
+const FACES = {
+  smile: {n: '방긋', c: '#ffc94d'},
+  excited: {n: '신나', c: '#ff8f6b'},
+  surprised: {n: '깜짝', c: '#ffd84d'},
+  sleepy: {n: '졸려', c: '#a796e6'},
+  cry: {n: '울먹', c: '#7fa9e0'},
+  angry: {n: '뿌루퉁', c: '#f07e66'},
+  dizzy: {n: '어질어질', c: '#6cc7a4'},
+};
+const FACE_KEYS = Object.keys(FACES);
+let FACE_KIT = null, _faceKitP = null;
+function faceKit() {
+  return _faceKitP || (_faceKitP = loadGLB('expr_kit').then(g => { const L = []; g.scene.traverse(o => { if (o.isMesh) L.push({g: o.geometry, x: o.userData}); }); FACE_KIT = L; return L; })
+    .catch(e => { console.warn('face kit', e); FACE_KIT = []; return FACE_KIT; }));
+}
+const _FMAT = {};
+function faceMat(part, eyeCol) {
+  const k = part + (part === 'ink' && eyeCol ? eyeCol.getHexString() : ''); if (_FMAT[k]) return _FMAT[k];
+  const lin = (r, g, b) => new THREE.Color().setRGB(r, g, b); // glTF 색값(선형) 그대로
+  let m;
+  if (part === 'ink') m = new THREE.MeshPhysicalMaterial({color: eyeCol ? eyeCol.clone() : lin(.06, .035, .025), roughness: .22, clearcoat: .8, clearcoatRoughness: .2, envMapIntensity: .5});
+  else if (part === 'mouth') m = new THREE.MeshPhysicalMaterial({color: lin(.3, .09, .08), roughness: .35, clearcoat: .5, clearcoatRoughness: .25});
+  else if (part === 'blush') m = new THREE.MeshStandardMaterial({color: lin(1, .55, .55), roughness: .7, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+  else if (part === 'tear') m = new THREE.MeshPhysicalMaterial({color: lin(.55, .82, 1), roughness: .06, clearcoat: 1, clearcoatRoughness: .05, emissive: lin(.08, .16, .24), envMapIntensity: 1});
+  else if (part === 'star') m = new THREE.MeshStandardMaterial({color: lin(1, .82, .3), emissive: lin(.5, .41, .15), roughness: .35});
+  else if (part === 'hl') m = new THREE.MeshBasicMaterial({color: 0xffffff});
+  else if (part === 'tongue') m = new THREE.MeshPhysicalMaterial({color: lin(.95, .45, .45), roughness: .4, clearcoat: .4});
+  else m = new THREE.MeshStandardMaterial({color: lin(.92, .25, .22), emissive: lin(.2, .03, .02), roughness: .4}); // 화남 표시
+  m.name = 'fx_' + part; return _FMAT[k] = m;
+}
+const FACE_PART = {eyes: 'ink', brows: 'ink', z: 'ink', mouth: 'mouth', blush: 'blush', tears: 'tear', stars: 'star', sparkles: 'star', highlights: 'hl', tongue: 'tongue', mark: 'mark'};
+
+// 얼굴 겉면 깊이 지도: 얼굴 좌표(u,v)마다 가장 앞쪽(w 최대)
+function faceZbuf(meshes, toFace) {
+  const U0 = -2.2, U1 = 2.2, V0 = -2, V1 = 2.4, N = 128, G = new Float32Array(N * N).fill(-Infinity), su = (N - 1) / (U1 - U0), sv = (N - 1) / (V1 - V0);
+  const p = new THREE.Vector3();
+  for (const m of meshes) {
+    const P = m.geometry.attributes.position; if (!P) continue; const M = toFace(m), n = P.count;
+    const gu = new Float32Array(n), gv = new Float32Array(n), w = new Float32Array(n);
+    for (let i = 0; i < n; i++) { p.fromBufferAttribute(P, i).applyMatrix4(M); gu[i] = (p.x - U0) * su; gv[i] = (p.y - V0) * sv; w[i] = p.z;
+      const x = Math.round(gu[i]), y = Math.round(gv[i]); if (x >= 0 && x < N && y >= 0 && y < N && w[i] > G[y * N + x]) G[y * N + x] = w[i]; }
+    const I = m.geometry.index ? m.geometry.index.array : null, nt = I ? I.length / 3 : n / 3;
+    for (let t = 0; t < nt; t++) {
+      const a = I ? I[3 * t] : 3 * t, b = I ? I[3 * t + 1] : 3 * t + 1, c = I ? I[3 * t + 2] : 3 * t + 2;
+      const x0 = Math.max(0, Math.floor(Math.min(gu[a], gu[b], gu[c]))), x1 = Math.min(N - 1, Math.ceil(Math.max(gu[a], gu[b], gu[c])));
+      const y0 = Math.max(0, Math.floor(Math.min(gv[a], gv[b], gv[c]))), y1 = Math.min(N - 1, Math.ceil(Math.max(gv[a], gv[b], gv[c])));
+      if (x1 - x0 < 2 && y1 - y0 < 2) continue; if (x0 > x1 || y0 > y1) continue;
+      const den = (gv[b] - gv[c]) * (gu[a] - gu[c]) + (gu[c] - gu[b]) * (gv[a] - gv[c]); if (Math.abs(den) < 1e-9) continue;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const l0 = ((gv[b] - gv[c]) * (x - gu[c]) + (gu[c] - gu[b]) * (y - gv[c])) / den, l1 = ((gv[c] - gv[a]) * (x - gu[c]) + (gu[a] - gu[c]) * (y - gv[c])) / den, l2 = 1 - l0 - l1;
+        if (l0 < -1e-6 || l1 < -1e-6 || l2 < -1e-6) continue; const ww = l0 * w[a] + l1 * w[b] + l2 * w[c]; if (ww > G[y * N + x]) G[y * N + x] = ww;
+      }
+    }
+  }
+  for (let it = 0; it < 3; it++) { const H = G.slice(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (isFinite(G[y * N + x])) continue; let s = 0, c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy < 0 || yy >= N || xx < 0 || xx >= N) continue; const v = G[yy * N + xx]; if (isFinite(v)) { s += v; c++; } } if (c >= 4) H[y * N + x] = s / c; } G.set(H); }
+  return (u, v) => { const gx = (u - U0) * su, gy = (v - V0) * sv; if (gx < 0 || gy < 0 || gx > N - 1 || gy > N - 1) return NaN; const x0 = Math.min(N - 2, Math.floor(gx)), y0 = Math.min(N - 2, Math.floor(gy)), fx = gx - x0, fy = gy - y0;
+    const a = G[y0 * N + x0], b = G[y0 * N + x0 + 1], c = G[(y0 + 1) * N + x0], d = G[(y0 + 1) * N + x0 + 1]; const r = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy; return isFinite(r) ? r : NaN; };
+}
+// 보보 모델에 표정 7가지를 붙이기 (처음엔 숨김). o = {head, eyes: [눈 오브젝트], skull: [얼굴 겉면 메시]}
+function attachFace(root, o) {
+  if (!FACE_KIT || !FACE_KIT.length || !o.head || !o.eyes || o.eyes.length < 2 || !o.skull || !o.skull.length) return false;
+  try {
+    root.updateMatrixWorld(true);
+    const head = o.head, Hi = new THREE.Matrix4().copy(head.matrixWorld).invert();
+    const rq = root.getWorldQuaternion(new THREE.Quaternion()), hq = head.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const Y = new THREE.Vector3(0, 1, 0).applyQuaternion(rq).applyQuaternion(hq).normalize();
+    let Z = new THREE.Vector3(0, 0, 1).applyQuaternion(rq).applyQuaternion(hq);
+    const X = new THREE.Vector3().crossVectors(Y, Z).normalize(); Z = new THREE.Vector3().crossVectors(X, Y).normalize();
+    // 눈 가운데 (머리 좌표)
+    const ctr = e => { const b = new THREE.Box3(); e.updateMatrixWorld(true); e.traverse(m => { if (m.isMesh && m.name !== 'mr_hi') { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(Hi, m.matrixWorld))); } }); return b.isEmpty() ? null : b.getCenter(new THREE.Vector3()); };
+    const cs = o.eyes.map(ctr).filter(Boolean); if (cs.length < 2) return false;
+    const mx = cs.reduce((s, c) => s + c.dot(X), 0) / cs.length, L = cs.filter(c => c.dot(X) < mx), R = cs.filter(c => c.dot(X) >= mx); if (!L.length || !R.length) return false;
+    const avg = a => a.reduce((s, c) => s.add(c), new THREE.Vector3()).multiplyScalar(1 / a.length), eL = avg(L), eR = avg(R);
+    const O = eL.clone().add(eR).multiplyScalar(.5), d = eR.clone().sub(eL).dot(X); if (!(d > 1e-6)) return false;
+    // 머리 좌표 → 얼굴 좌표
+    const F = new THREE.Matrix4().makeBasis(X, Y, Z).transpose().multiply(new THREE.Matrix4().makeTranslation(-O.x, -O.y, -O.z)); F.premultiply(new THREE.Matrix4().makeScale(1 / d, 1 / d, 1 / d));
+    const zb = faceZbuf(o.skull, m => new THREE.Matrix4().multiplyMatrices(F, new THREE.Matrix4().multiplyMatrices(Hi, m.matrixWorld)));
+    const z0 = zb(0, -.05), zMid = isFinite(z0) ? z0 : 0;
+    const toHead = (u, v, w, out) => out.copy(O).addScaledVector(X, u * d).addScaledVector(Y, v * d).addScaledVector(Z, w * d);
+    // 눈 색은 그 보보 눈 재질 색으로
+    let eyeCol = null; o.eyes[0].traverse(m => { if (!eyeCol && m.isMesh && m.name !== 'mr_hi' && m.material && m.material.color) eyeCol = m.material.color; });
+    const groups = {}, tmp = new THREE.Vector3(), nn = new THREE.Vector3();
+    for (const it of FACE_KIT) {
+      const x = it.x, P = it.g.attributes.position, Nn = it.g.attributes.normal, n = P.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+      const piv = new THREE.Vector3();
+      if (x.m === 'r') { const zc = zb(x.c[0], x.c[1]); const wc = (x.hc != null && isFinite(zc)) ? zc + x.hc : x.c[2]; toHead(x.c[0], x.c[1], wc, piv); }
+      for (let i = 0; i < n; i++) {
+        const u = P.getX(i), v = P.getY(i), h = P.getZ(i);
+        if (x.m === 'r') tmp.set(0, 0, 0).addScaledVector(X, u * d).addScaledVector(Y, v * d).addScaledVector(Z, h * d);
+        else { let s = zb(u, v); if (!isFinite(s)) s = zMid; toHead(u, v, s + h + .003, tmp); }
+        pos[3 * i] = tmp.x; pos[3 * i + 1] = tmp.y; pos[3 * i + 2] = tmp.z;
+        nn.set(0, 0, 0).addScaledVector(X, Nn.getX(i)).addScaledVector(Y, Nn.getY(i)).addScaledVector(Z, Nn.getZ(i)).normalize(); nor[3 * i] = nn.x; nor[3 * i + 1] = nn.y; nor[3 * i + 2] = nn.z;
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(it.g.index.clone()); g.computeBoundingSphere();
+      const part = FACE_PART[x.p] || 'mark', m = new THREE.Mesh(g, faceMat(part, part === 'ink' ? eyeCol : null)); m.name = 'mr_fxm'; m.castShadow = false; m.receiveShadow = false;
+      if (part === 'blush') m.renderOrder = 2;
+      if (x.m === 'r') { m.position.copy(piv); m.userData = {a: x.a, k: x.k || 0, p: x.p, ax: Z.toArray(), up: Y.toArray(), p0: piv.toArray(), d}; }
+      const gk = x.e; if (!groups[gk]) { const gg = new THREE.Group(); gg.name = 'mr_fx_' + gk; gg.visible = false; groups[gk] = gg; head.add(gg); }
+      groups[gk].add(m);
+    }
+    root.userData.hasFace = true; return true;
+  } catch (e) { console.warn('attachFace', e); return false; }
+}
+// 표정 바꾸기 (null = 원래 얼굴). 복제한 보보마다 따로 기억
+function faceParts(root) {
+  if (root._fx) return root._fx; const r = {g: {}, eyes: [], blush: [], anim: [], cur: null};
+  root.traverse(o => { if (/^mr_fx_/.test(o.name)) r.g[o.name.slice(6)] = o; else if (/^mr_eye[LR]$/.test(o.name) || o.userData.eye === true) r.eyes.push(o); else if (o.name === 'mr_blush') r.blush.push(o); });
+  for (const k in r.g) r.g[k].traverse(m => { if (m.isMesh && m.userData.a) { m.onBeforeRender = faceAnim; r.anim.push(m); } });
+  return root._fx = r;
+}
+function setFace(root, key) {
+  if (!root) return false; const r = faceParts(root); if (!Object.keys(r.g).length) return false;
+  if (key && !r.g[key]) key = null; if (r.cur === key) return true; r.cur = key;
+  for (const k in r.g) r.g[k].visible = k === key;
+  r.eyes.forEach(e => e.visible = !key); r.blush.forEach(b => b.visible = !key);
+  r.t0 = performance.now(); return true;
+}
+function faceOf(root) { return root && root._fx ? root._fx.cur : null; }
+// 잠깐 표정 (sec초 뒤 원래대로). 같은 보보에 새 표정이 오면 이전 타이머는 취소
+function faceFor(root, key, sec = 2.4, back = null) {
+  if (!root || !setFace(root, key)) return; clearTimeout(root._fxT);
+  if (sec > 0) root._fxT = setTimeout(() => { if (root._fx && root._fx.cur === key) setFace(root, typeof back === 'function' ? back() : back); }, sec * 1000);
+}
+// 별·반짝이·Z·눈물·화남 표시 움직임 (그릴 때마다)
+const _fa = new THREE.Vector3(), _fb = new THREE.Vector3();
+function faceAnim() {
+  const o = this, u = o.userData, t = performance.now() / 1000, k = u.k || 0; _fa.fromArray(u.ax);
+  if (u.a === 'spin') { const sp = u.p === 'eyes' ? (k ? -5.5 : 5.5) : (k % 2 ? -2.6 : 2.6); o.quaternion.setFromAxisAngle(_fa, t * sp); if (u.p === 'stars') { _fb.fromArray(u.up); o.position.fromArray(u.p0).addScaledVector(_fb, Math.sin(t * 3 + k * 2.1) * u.d * .03); } }
+  else if (u.a === 'twinkle') { const s = .45 + .55 * Math.abs(Math.sin(t * 3.2 + k * 1.7)); o.scale.setScalar(s); o.quaternion.setFromAxisAngle(_fa, Math.sin(t * 2 + k) * .5); }
+  else if (u.a === 'float') { const ph = (t * .42 + k * .5) % 1; _fb.fromArray(u.up); o.position.fromArray(u.p0).addScaledVector(_fb, (ph - .3) * u.d * .22); o.scale.setScalar(Math.max(.01, Math.sin(Math.min(1, ph * 1.25) * Math.PI)) * (.85 + k * .15)); }
+  else if (u.a === 'drip') { const s = Math.sin(t * 4.2 + k * 1.3); _fb.fromArray(u.up); o.position.fromArray(u.p0).addScaledVector(_fb, -Math.max(0, s) * u.d * .035); o.scale.set(1, 1 + .1 * s, 1); }
+  else if (u.a === 'pulse') { o.scale.setScalar(1 + .16 * Math.max(0, Math.sin(t * 7))); }
+  o.updateMatrixWorld(true);
+}
+// 모델 준비 함수들이 부르는 도우미: 이름 규칙으로 머리·눈·얼굴 찾기
+function faceForPrepped(root) {
+  const head = root.getObjectByName('mr_head'); if (!head) return false;
+  const eyes = ['mr_eyeL', 'mr_eyeR'].map(n => head.getObjectByName(n)).filter(Boolean), skull = []; head.traverse(m => { if (m.isMesh && m.name === 'mr_skull') skull.push(m); });
+  return attachFace(root, {head, eyes, skull});
+}
+function faceForAnim(wrap) { // 애니메이션 스킨(냥냥·탐험가 원본): 눈의 부모(몸통 노드)에 붙임
+  const eyes = [], skull = []; wrap.traverse(o => { if (o.isMesh && o.userData.eye === true) eyes.push(o); });
+  if (eyes.length < 2) return false; let head = eyes[0].parent; while (head && head.parent && !/형태/.test(head.name)) head = head.parent; if (!head) return false;
+  wrap.traverse(o => { if (o.isMesh && !o.userData.eye && !/^mr_acc|^코/.test(o.name) && o.geometry.attributes.position.count > 5000) skull.push(o); });
+  return attachFace(wrap, {head, eyes, skull});
+}
+function isNightNow() { return typeof WQ !== 'undefined' && WQ.pal === 'night'; }
+// 마을 캐릭터(단짝 보보 등): ch.face('smile', 2.5)
+if (typeof Ch !== 'undefined') {
+  Ch.prototype.face = function (key, sec = 2.4, back) { this._face = key; const m = this.obj.userData.model || this.obj; faceFor(m, key, sec, back === undefined ? () => this.baseFace || null : back); if (sec > 0) setTimeout(() => { if (this._face === key) this._face = null; }, sec * 1000); };
+  const _look = Ch.prototype.look;
+  Ch.prototype.look = function () { _look.apply(this, arguments); const k = this._face || this.baseFace; if (k) setFace(this.obj.userData.model || this.obj, k); };
 }
 
 
@@ -8339,7 +8575,7 @@ function buddyTick(dt, t) {
     const H = BD.hide; H.t -= dt; const d = Math.hypot(ME.x - H.x, ME.y - H.y);
     buddyArrow(H.x, H.y);
     if (d < 1.4) { buddyFound(); }
-    else if (H.t <= 0) { BD.hide = null; buddyArrow(null); c.say('여기 있었지롱! 다음엔 찾아 봐~'); }
+    else if (H.t <= 0) { BD.hide = null; buddyArrow(null); c.say('여기 있었지롱! 다음엔 찾아 봐~'); c.face('smile', 3); }
   } else if (c.sitting) { c.moving = false; c.running = false;
   } else {
     // 내 오른쪽 뒤로 따라오기
@@ -8350,10 +8586,13 @@ function buddyTick(dt, t) {
     else { c.moving = false; c.running = false; if (!BD.dance) c.tyaw = Math.atan2(ME.x - c.x, -(ME.y - c.y)) * .3 + CAMS.theta * .7; }
     const g = (typeof WALK !== 'undefined' && WALK.ok) ? hAt(c.x, c.y) : ME.z; c.z += ((g > -5 ? g : ME.z) - c.z) * Math.min(1, dt * 10);
   }
+  if (BD.dance > 0 && BD.dance - dt <= 0) c.face('dizzy', 1.8); // 빙글빙글 춤 끝 = 어질어질
   if (BD.dance > 0) { BD.dance -= dt; c.tyaw = c.yaw + 9 * dt * 6; c.yaw = c.tyaw; if (!ME.moving) ME.tyaw = ME.yaw + 6 * dt; if (Math.random() < dt * 2) c.emote(pick(['♪', '♫', '✨'])); }
   buddyWheelPos();
   // 혼잣말
   BD.idle = ME.moving ? 0 : BD.idle + dt; BD.chatT -= dt;
+  // v19 표정: 밤에 오래 가만히 있으면 꾸벅꾸벅
+  const bf = BD.idle > 35 && isNightNow() && !BD.hide ? 'sleepy' : null; if (bf !== c.baseFace) { c.baseFace = bf; if (!c._face) setFace(c.obj.userData.model || c.obj, bf); }
   if (BD.chatT < 0 && !BD.hide && !WORLD_PAUSE && !curSheet) {
     BD.chatT = rnd(16, 26);
     const near = typeof NEAR !== 'undefined' && NEAR.key; let line = null;
@@ -8362,7 +8601,7 @@ function buddyTick(dt, t) {
     else if (typeof WQ !== 'undefined' && WQ.pal === 'sunset' && Math.random() < .3) line = '노을 진짜 예쁘다~ 하늘 버튼 눌러 봤어?';
     else if (BD.idle > 20) line = '같이 마을 한 바퀴 돌래? 방향키로 걸어 봐!';
     else line = pick(BUDDY_IDLE);
-    c.say(line, 4200);
+    c.say(line, 4200); if (!c._face && !c.baseFace && Math.random() < .45) c.face(pick(['smile', 'smile', 'excited']), 2.6);
   }
 }
 // Ch.place가 크기를 매번 다시 정하므로, 단짝 보보만 작게
@@ -8394,14 +8633,14 @@ function buddyPop(html) { // 작은 말풍선 카드 (선택지)
 }
 function buddyAct(k) {
   const c = BD.ch; if (!c) return;
-  if (k === 'pet') { c.hopT = .45; c.emote('♡'); setTimeout(() => c.emote('♡'), 300); c.say(pick(['헤헤 간지러워!', '기분 최고야!', '나도 네가 좋아!', '쓰담쓰담 고마워~']), 2600); buddyAff(2); }
-  if (k === 'five') { c.hopT = .45; ME.hopT = .45; c.emote('✋'); c.say('짝! 오늘도 파이팅!', 2200); buddyAff(1); }
-  if (k === 'dance') { BD.dance = 3.2; c.say('둠칫 둠칫! 같이 돌자~', 3000); ME.emote('♪'); buddyAff(2); }
+  if (k === 'pet') { c.face('smile', 2.8); c.hopT = .45; c.emote('♡'); setTimeout(() => c.emote('♡'), 300); c.say(pick(['헤헤 간지러워!', '기분 최고야!', '나도 네가 좋아!', '쓰담쓰담 고마워~']), 2600); buddyAff(2); }
+  if (k === 'five') { c.face('excited', 2.2); c.hopT = .45; ME.hopT = .45; c.emote('✋'); c.say('짝! 오늘도 파이팅!', 2200); buddyAff(1); }
+  if (k === 'dance') { c.face('excited', 3.1); BD.dance = 3.2; c.say('둠칫 둠칫! 같이 돌자~', 3000); ME.emote('♪'); buddyAff(2); }
   if (k === 'talk') { openChat(); }
   if (k === 'skin') { openSkins(); }
   if (k === 'snack') {
     const p = buddyPop(`<b>보보에게 어떤 간식을 줄까?</b><div class="bd-ops">${BUDDY_SNACK.map(([img, n], i) => `<button data-sn="${i}">${img.startsWith('k_') ? `<img src="${friendImg(img)}" alt="">` : `<span class="bd-em">${img === 'juice' ? ic('drop') : ic('star')}</span>`}<span>${n}</span></button>`).join('')}</div>`);
-    p.querySelectorAll('[data-sn]').forEach(b => b.onclick = () => { const [, n, line, a] = BUDDY_SNACK[+b.dataset.sn]; p.remove(); c.hopT = .45; c.emote('냠'); c.say(line, 4800); buddyAff(a); });
+    p.querySelectorAll('[data-sn]').forEach(b => b.onclick = () => { const [, n, line, a] = BUDDY_SNACK[+b.dataset.sn]; p.remove(); c.face('excited', 3); c.hopT = .45; c.emote('냠'); c.say(line, 4800); buddyAff(a); });
   }
   if (k === 'ask') {
     const Q = BUDDY_Q[(Math.floor(Date.now() / 6e4) + (S.buddy.aff || 0)) % BUDDY_Q.length];
@@ -8409,7 +8648,7 @@ function buddyAct(k) {
     const p = buddyPop(`<b>${esc(Q.q)}</b><div class="bd-ans">${Q.a.map(([t], i) => `<button data-an="${i}">${esc(t)}</button>`).join('')}<button data-an="talk">직접 말하기</button></div>`);
     p.querySelectorAll('[data-an]').forEach(b => b.onclick = () => {
       p.remove(); if (b.dataset.an === 'talk') { openChat(); return; }
-      const [, r, act] = Q.a[+b.dataset.an]; c.say(r, 4600); c.hopT = .45; buddyAff(2);
+      const [, r, act] = Q.a[+b.dataset.an]; c.say(r, 4600); c.face('smile', 3); c.hopT = .45; buddyAff(2);
       if (act === 'water0') { addRecords([{type: 'water', title: '물 한 컵', value: 1}], 'buddy'); c.emote('💧'); }
       if (['happy', 'soso', 'sad'].includes(act)) addRecords([{type: 'mood', title: {happy: '기분 좋아', soso: '그저 그래', sad: '조금 속상해'}[act]}], 'buddy');
     });
@@ -8419,12 +8658,12 @@ function buddyAct(k) {
     const cands = TOWN.places.filter(p => PLACES[p.key] && !PLACES[p.key].mini && Math.hypot(p.x - ME.x, p.y - ME.y) > 4);
     const tgt = pick(cands.length ? cands : TOWN.places); const ang = Math.random() * 6.28;
     const hx = tgt.x + Math.cos(ang) * 1.6, hy = tgt.y - 1.6 + Math.sin(ang) * .4;
-    c.say('하나, 둘, 셋! 나 찾아 봐~', 1800); c.emote('💨');
+    c.say('하나, 둘, 셋! 나 찾아 봐~', 1800); c.face('smile', 1.8); c.emote('💨');
     setTimeout(() => { c.x = hx; c.y = hy; BD.hide = {x: hx, y: hy, t: 90, key: tgt.key}; toast(`보보가 숨었어요! 힌트: ${PLACES[tgt.key].n} 근처`, 'flag', '#6cc7a4'); }, 900);
   }
 }
 function buddyFound() {
-  const c = BD.ch; BD.hide = null; buddyArrow(null); c.hopT = .45; ME.hopT = .45; c.emote('✨'); capPop(); confetti();
+  const c = BD.ch; BD.hide = null; buddyArrow(null); c.face('surprised', 1.1, 'excited'); setTimeout(() => c.face('excited', 2.4), 1150); c.hopT = .45; ME.hopT = .45; c.emote('✨'); capPop(); confetti();
   S.buddy.hides = (S.buddy.hides || 0) + 1; S.buddy.hideDay = S.day;
   if (S.buddy.hides <= 3) { addTokens(1); c.say('찾았다! 토큰 하나 줄게!', 3600); } else c.say('찾았다! 너 숨바꼭질 천재다!', 3600);
   buddyAff(5);
@@ -8813,14 +9052,14 @@ const CLO = {on: false, R: null, scn: null, cam: null, fig: null, ch: {rig: null
 function cloState() { return CLO.pick; }
 function openCloset(tab) {
   let v = $('#closetV'); if (!v) { v = h('div', 'clo', ''); v.id = 'closetV'; document.body.appendChild(v); }
-  CLO.pick = {skin: curSkin(), tint: S.tint || 'mint', acc: {...accGet()}}; CLO.tab = tab || 'skin';
+  CLO.pick = {skin: curSkin(), tint: S.tint || 'mint', acc: {...accGet()}}; CLO.tab = tab || 'skin'; CLO.face = 'base';
   v.innerHTML = `<div class="clo-stage"><canvas id="cloCv"></canvas>
       <div class="clo-say" id="cloSay" hidden></div>
       <div class="clo-name" id="cloName"></div>
       <div class="clo-rot"><button data-r="-1" aria-label="왼쪽으로 돌리기">${ic('rotl')}</button><button data-r="1" aria-label="오른쪽으로 돌리기">${ic('rotr')}</button></div>
       <div class="clo-acts">${[['wave', '인사', 'wave'], ['hop', '점프', 'run'], ['dance', '춤', 'smile'], ['spin', '빙글', 'star']].map(([k, n, i]) => `<button data-act="${k}">${ic(i)}<span>${n}</span></button>`).join('')}</div></div>
     <div class="clo-panel"><div class="clo-hd"><div><small>BOBO CLOSET</small><h2>보보 옷장</h2></div><button class="clo-x" aria-label="닫기">${ic('close')}</button></div>
-      <div class="clo-tabs" role="tablist">${[['skin', '보보', 'capsule'], ['tint', '색', 'drop'], ['head', '머리', 'star'], ['neck', '목', 'heart']].map(([k, n, i]) => `<button role="tab" data-tab="${k}">${ic(i)}<span>${n}</span></button>`).join('')}</div>
+      <div class="clo-tabs" role="tablist">${[['skin', '보보', 'capsule'], ['tint', '색', 'drop'], ['face', '표정', 'smile'], ['head', '머리', 'star'], ['neck', '목', 'heart']].map(([k, n, i]) => `<button role="tab" data-tab="${k}">${ic(i)}<span>${n}</span></button>`).join('')}</div>
       <div class="clo-info" id="cloInfo"></div><div class="clo-grid" id="cloGrid"></div>
       <div class="clo-ft"><button class="clo-voice" id="cloVoice">${ic('speaker')}<span>목소리 듣기</span></button><button class="clo-save" id="cloSave">${ic('check')}<span>저장하기</span></button></div></div>`;
   v.classList.add('on'); CLO.on = true; CLO.wp = WORLD_PAUSE; WORLD_PAUSE = true; document.body.classList.add('clo-open'); SND.sfx('pop');
@@ -8834,6 +9073,22 @@ function openCloset(tab) {
 }
 function closeCloset() {
   const v = $('#closetV'); if (!v) return; v.classList.remove('on'); CLO.on = false; WORLD_PAUSE = !!CLO.wp || !!(typeof GB !== 'undefined' && GB.on) || !!(typeof GA !== 'undefined' && GA.on); document.body.classList.remove('clo-open'); cancelAnimationFrame(CLO.raf); SND.sfx('close');
+  if (CLO.thR) { try { CLO.thR.dispose(); CLO.thR.forceContextLoss(); } catch (e) {} CLO.thR = null; CLO.th = null; CLO.thK = null; }
+}
+// v19 표정 칸 그림: 지금 고른 보보(스킨·색)로 표정마다 얼굴을 찍음
+function cloFaceThumbs(cb) {
+  const p = CLO.pick, key = p.skin + ':' + p.tint; if (CLO.thK === key && CLO.th) return cb(CLO.th);
+  try {
+    if (!CLO.thR) { const R = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true}); R.setPixelRatio(1); R.setSize(200, 200, false); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.08; R.setClearColor(0x000000, 0); CLO.thR = R; CLO.thEnv = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(R), .04).texture; }
+    const R = CLO.thR, scn = new THREE.Scene(); scn.environment = CLO.thEnv; scn.environmentIntensity = .6;
+    scn.add(new THREE.HemisphereLight(0xfff8ee, 0xe9cfae, 1)); const sun = new THREE.DirectionalLight(0xfff0dc, 1.7); sun.position.set(-1.6, 2.6, 4); scn.add(sun);
+    const g = charModel('miri', '', p.tint, p.skin), m = g.userData.model; if (!m) return; scn.add(g); g.updateMatrixWorld(true);
+    const head = m.getObjectByName('mr_head') || m, hb = new THREE.Box3(); head.traverse(o => { if (o.isMesh && !/^mr_fx|mr_acc|mr_orbm/.test(o.name)) { o.geometry.computeBoundingBox(); hb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+    const c = hb.getCenter(new THREE.Vector3()), sz = hb.getSize(new THREE.Vector3()), top = Math.min(hb.max.y, c.y + sz.x * .55), bot = Math.max(hb.min.y, c.y - sz.x * .6), cy = (top + bot) / 2, span = Math.max(sz.x * 1.12, top - bot);
+    const cam = new THREE.PerspectiveCamera(22, 1, .01, 50); cam.position.set(c.x, cy + span * .08, hb.max.z + span / (2 * Math.tan(THREE.MathUtils.degToRad(11)))); cam.lookAt(c.x, cy, c.z);
+    const out = {}; for (const k of ['base', ...FACE_KEYS]) { setFace(m, k === 'base' ? null : k); R.render(scn, cam); out[k] = R.domElement.toDataURL('image/png'); }
+    CLO.th = out; CLO.thK = key; cb(out);
+  } catch (e) { console.warn('face thumbs', e); }
 }
 function cloDirty() { const p = CLO.pick, a = accGet(); return p.skin !== curSkin() || p.tint !== (S.tint || 'mint') || p.acc.head !== a.head || p.acc.neck !== a.neck; }
 function cloSave() {
@@ -8861,12 +9116,17 @@ function cloPanel() {
   } else if (tab === 'tint') {
     info.innerHTML = `<div class="ci-t"><b>보보 색</b><em class="b">${esc(TINT_N[p.tint] || '')}</em></div><p>머리 얼룩 색이 바뀌어요. 하린이 가방 색도 같이 맞춰져요.</p>`;
     tiles = [...TINTS, GOLD_T].map(t => { const lock = t.id === 'gold' && !(S.skins && S.skins.gold); return `<button class="ct ${p.tint === t.id ? 'on' : ''} ${lock ? 'lock' : ''}" data-k="tint" data-v="${t.id}" style="--c:${t.c}"><span class="pic sw"><img src="${miriImg(t.id)}" alt=""></span><b>${TINT_N[t.id]}</b>${lock ? `<i class="lk">${ic('star')}★5</i>` : ''}</button>`; }).join('');
+  } else if (tab === 'face') { // v19 표정 7가지 (미리 보기)
+    const cur = CLO.face || 'base';
+    info.innerHTML = `<div class="ci-t"><b>표정</b><em class="b">${cur === 'base' ? '기본' : FACES[cur].n}</em></div><p>팀이 만든 표정 7가지예요. 어떤 보보든 같은 표정을 지어요. 마을과 보보톡에서도 기분에 따라 바뀌어요.</p>`;
+    tiles = [['base', '기본'], ...FACE_KEYS.map(k => [k, FACES[k].n])].map(([k, n]) => `<button class="ct ${cur === k ? 'on' : ''}" data-k="face" data-v="${k}" style="--c:${k === 'base' ? '#6cc7a4' : FACES[k].c}"><span class="pic face" data-f="${k}"></span><b>${n}</b></button>`).join('');
   } else {
     const L = ACC[tab]; const cur = p.acc[tab] || 'none'; const it = L.find(x => x.id === cur);
     info.innerHTML = `<div class="ci-t"><b>${tab === 'head' ? '머리 소품' : '목 소품'}</b><em class="b">${esc(it ? it.n : '없음')}</em></div><p>${tab === 'head' ? '리본·꽃 왕관·베레모처럼 머리에 쓰는 소품이에요.' : '목도리·나비넥타이·방울을 달아 봐요.'} 스킨을 바꿔도 그대로 따라가요.</p>`;
     tiles = L.map(a => `<button class="ct ${cur === a.id ? 'on' : ''}" data-k="${tab}" data-v="${a.id}"><span class="pic acc"><svg viewBox="0 0 48 48">${ACC_SVG[a.id]}</svg></span><b>${esc(a.n)}</b></button>`).join('');
   }
   grid.innerHTML = tiles; grid.dataset.tab = tab;
+  if (tab === 'face') setTimeout(() => cloFaceThumbs(th => { if (CLO.tab !== 'face') return; grid.querySelectorAll('.pic.face').forEach(el => { const s = th[el.dataset.f]; if (s) el.innerHTML = `<img src="${s}" alt="">`; }); }), 30);
   grid.querySelectorAll('.ct').forEach((b, i) => { b.style.animationDelay = (i * .035) + 's'; b.onclick = () => cloPick(b.dataset.k, b.dataset.v, b); });
   $('#cloSave').classList.toggle('dirty', cloDirty()); cloName();
 }
@@ -8874,6 +9134,7 @@ function cloPick(k, val, el) {
   const p = CLO.pick;
   if (k === 'skin' && !skinOwned(val)) { SND.sfx('close'); el && el.classList.add('shake'); setTimeout(() => el && el.classList.remove('shake'), 400); toast('캡슐 뽑기에서 만날 수 있어요 (스킨 12%)', 'capsule', '#5aa9de'); return; }
   if (k === 'tint' && val === 'gold' && !(S.skins && S.skins.gold)) { SND.sfx('close'); toast('황금 보보는 ★5 뽑기에서 나와요', 'star', '#f2b84b'); return; }
+  if (k === 'face') { CLO.face = val; if (CLO.fig) setFace(CLO.fig.userData.model || CLO.fig, val === 'base' ? null : val); cloAct(val === 'excited' ? 'hop' : val === 'dizzy' ? 'spin' : 'squish'); SND.sfx('pop'); cloPanel(); return; }
   if (k === 'skin') p.skin = val; else if (k === 'tint') p.tint = val; else p.acc[k] = val;
   SND.sfx('pop'); cloPanel(); cloFig(true); if (k === 'skin') setTimeout(() => cloSay(false), 380);
 }
@@ -8953,6 +9214,7 @@ function cloFig(pop) {
   if (CLO.fig) CLO.scn.remove(CLO.fig);
   const g = charModel('miri', '', p.tint, p.skin); const m = g.userData.model; if (!m) return;
   const bb = new THREE.Box3().setFromObject(g); const s = 1.18 / Math.max(.01, bb.max.y - bb.min.y); g.scale.setScalar(s); g.position.y = 0; dressMiri(m, p.acc);
+  if (CLO.face && CLO.face !== 'base') setFace(m, CLO.face);
   CLO.fig = g; CLO.ch = {rig: rigOf(g), ph: 0, hopper: false, _wave: CLO.ch && CLO.ch._wave || 0, s0: s}; CLO.scn.add(g);
   if (pop) { CLO.pop = 1; CLO.spark.visible = true; CLO.sparkT = 0; }
   // 스킨 모델이 아직 안 불러졌으면 불러온 뒤 다시
@@ -9115,6 +9377,7 @@ function prepSeat(gl) {
   fam('torso').forEach(p => body.add(mesh(p.g, p.mat, 'mr_torso')));
   root.userData.isNewMiri = true;
   try { refineMiri(root); } catch (e) { console.warn('seat refine', e); }
+  faceForPrepped(root); // v19 표정
   // 팀 리깅 애니메이션(목 관절 3초)을 머리 회전으로 옮기기
   const seq = [];
   if (gl.animations.length && j1) {
@@ -9135,6 +9398,7 @@ function prepAnimSkin(gl) {
     o.material = mats.get(o.material); if (o.geometry.attributes.color && !o.geometry.userData.deep) { _deepenVC(o.geometry); o.geometry.userData.deep = 1; }
     if (/^눈|^코/.test(o.name)) o.userData.eye = /^눈/.test(o.name); if (/렌즈|테|밴드/.test(o.name)) o.name = 'mr_acc_' + o.name; });
   wrap.userData.isNewMiri = true; (TK.clips = TK.clips || new WeakMap()).set(wrap, gl.animations[0] || null);
+  faceForAnim(wrap); // v19 표정
   return wrap;
 }
 function prepDevice(gl) {
@@ -9157,11 +9421,12 @@ function prepDevice(gl) {
 }
 async function tkModels() {
   if (TK.models) return TK.models;
+  await faceKit();
   const [sg, dg] = await Promise.all([loadGLB('bobo_seat'), loadGLB('orbo_device')]);
   TK.models = {seat: prepSeat(sg), dev: prepDevice(dg)}; return TK.models;
 }
 async function tkSkinModel(sk) {
-  TK.anim = TK.anim || {};
+  TK.anim = TK.anim || {}; await faceKit();
   if (sk === 'cat' || sk === 'goggle') { if (!TK.anim[sk]) { try { TK.anim[sk] = prepAnimSkin(await loadGLB('skin_' + sk)); } catch (e) { console.warn('anim skin', e); TK.anim[sk] = null; } } if (TK.anim[sk]) return {src: TK.anim[sk], kind: 'anim'}; }
   if (sk === 'ring') { if (typeof loadSkins === 'function' && !MODELS.skin_ring) await loadSkins(); const g = charModel('miri', '', S.tint || 'mint', 'ring'); return {src: g, kind: 'town'}; }
   return {src: TK.models.seat, kind: 'seat'};
@@ -9305,7 +9570,7 @@ function tkPose(dt, t) {
     if (a === 'wave') { aR = 2.15 + Math.sin(q * 14) * .38; fR = -.25; hz -= .12; eye = Math.min(eye, .7); done = q > 1.7; }
     if (a === 'jump') { const u = Math.min(1, q / .65); by += Math.sin(u * Math.PI) * .22; sq += u < .12 ? -u * .5 : u > .9 ? -(1 - u) * .8 : .04; aL = aR = 1.3 * Math.sin(u * Math.PI); done = q > .75; }
     if (a === 'dance') { bry += Math.sin(q * 5) * .55; by += Math.abs(Math.sin(q * 5)) * .07; aL = 1.1 + Math.sin(q * 10) * .6; aR = 1.1 - Math.sin(q * 10) * .6; lL = Math.sin(q * 10) * .4; lR = -lL; hz += Math.sin(q * 5) * .18; tail = Math.sin(q * 12) * .6; done = q > 3; if (Math.floor(q * 2.2) !== Math.floor((q - dt) * 2.2)) tkFx('note', 1); }
-    if (a === 'spin') { const u = Math.min(1, q / 1.1); bry += (1 - Math.pow(1 - u, 3)) * Math.PI * 2; by += Math.sin(u * Math.PI) * .1; aL = aR = .9 * Math.sin(u * Math.PI); done = q > 1.1; }
+    if (a === 'spin') { const u = Math.min(1, q / 1.1); bry += (1 - Math.pow(1 - u, 3)) * Math.PI * 2; by += Math.sin(u * Math.PI) * .1; aL = aR = .9 * Math.sin(u * Math.PI); done = q > 1.1; if (done) TK.dizzyT = 1.7; }
     if (a === 'hug') { fL = fR = -1.25 * Math.min(1, q * 3); aL = aR = .35; sq -= Math.sin(Math.min(1, q / 1.4) * Math.PI) * .06; eye = Math.min(eye, .3); blush = .95; done = q > 1.5; }
     if (a === 'cheer') { aL = aR = 2.3; by += Math.abs(Math.sin(q * 9)) * .06; eye = Math.min(eye, .55); done = q > 1.5; }
     if (a === 'hi5') { aR = 2.05; fR = -.35; hz -= .1; eye = 1.05; if (q > 3) { done = 1; tkMiss5(); } }
@@ -9332,7 +9597,20 @@ function tkPose(dt, t) {
     if (TK.rig) { TK.rig._wave = a === 'wave' ? 1 : 0; animRig({rig: TK.rig, ph: t, hopper: false, _cheer: aL > 1 ? .9 : 0}, t, false, dt); }
   }
   if (P.blush) P.blush.forEach(b => { b.material.opacity += (blush * .9 - b.material.opacity) * Math.min(1, dt * 4); });
+  // v19 표정: 기분·동작에 맞는 얼굴 (팀 표정 샘플 7가지)
+  TK.dizzyT = Math.max(0, (TK.dizzyT || 0) - dt); TK.pout = Math.max(0, (TK.pout || 0) - dt);
+  let fk = TK_FACE[E] ?? null;
+  if (TK.think) fk = null;
+  if (a === 'tickle' || a === 'eat' || a === 'slap' || a === 'cheer') fk = 'excited';
+  if (a === 'hug' || TK.pet > .35) fk = 'smile';
+  if (TK.breath > 0) fk = 'smile';
+  if (typeof KR !== 'undefined' && KR.on && KR.st === 'low') fk = 'dizzy'; // 키링 코랄 = 어지러워요
+  if (TK.dizzyT > 0) fk = 'dizzy';
+  if (TK.pout > 0) fk = 'angry';
+  if (TK.faceHold && TK.faceHold.t > performance.now()) fk = TK.faceHold.k;
+  setFace(g, fk);
 }
+const TK_FACE = {happy: 'smile', excited: 'excited', love: 'smile', calm: null, think: null, surprised: 'surprised', sad: 'cry', worried: null, sleepy: 'sleepy', proud: 'excited', careful: 'surprised'};
 
 // ---------- 매 프레임 ----------
 function tkLoop() {
@@ -9414,16 +9692,19 @@ const TK_LINES = {
   tickle: {base: ['간지러워~ 하하!', '거긴 안 돼, 헤헤'], goggle: ['으하하, 작전 실패!', '간지럼 공격이다!'], ring: ['후후, 간지러워', '별이 흔들린다'], cat: ['냥하하! 그만!', '간지럽다냥!']},
   button: {base: ['안녕! 나 여기 있었어', '오르보 버튼 눌렀구나!'], goggle: ['보보 탐험대, 출동!', '버튼 신호 접수!'], ring: ['반짝, 깨어났어', '안녕, 오늘 하늘은 어때?'], cat: ['자고 있었는데… 뭐야냥', '흥, 일어났다냥']},
   slap: {base: ['짝! 최고야!', '하이파이브 성공!'], goggle: ['팀워크 최고!', '짝! 작전 성공!'], ring: ['짝, 별이 튀었다', '우리 손이 딱 맞았어'], cat: ['짝! 제법이다냥', '좋아, 인정이다냥']},
+  pout: {base: ['그만 콕콕~ 뿌루퉁!', '너무 찔렀어! 흥!'], goggle: ['작전 방해 금지!', '대원, 그만 찔러!'], ring: ['별이 놀라잖아… 흥', '살살 해 줘'], cat: ['그만 찌르라냥! 흥!', '냥… 화났다냥']},
   miss: {base: ['에이~ 손이 허전해', '다음엔 같이 짝 하자!'], goggle: ['작전 재정비!', '다음엔 꼭 맞추자!'], ring: ['괜찮아, 다음에', '손이 조금 쓸쓸해'], cat: ['칫, 놓쳤다냥', '다시 해 주라냥']},
 };
 function tkPick(k) { const L = TK_LINES[k] || {}, arr = L[TK.skin] || L.base || ['응!']; return pick(arr); }
 function tkReact(k) {
   if (k === 'pet') { tkSetEmo('love'); tkFx('heart', 3); SND.sfx('heart'); tkLine(tkPick('pet'), 'love', 'none', true); }
+  if ((k === 'poke' || k === 'tickle') && tkPokeMany()) { tkDo('shake'); TK.pout = 2.6; SND.sfx('boop'); tkLine(tkPick('pout'), 'worried', 'none', true); return; }
   if (k === 'poke') { tkDo('jump'); tkFx('ex', 1); SND.sfx('hop'); tkLine(tkPick('poke'), 'surprised', 'none', true); }
   if (k === 'tickle') { tkDo('tickle'); tkFx('spark', 3); SND.sfx('pop'); tkLine(tkPick('tickle'), 'happy', 'none', true); }
   if (k === 'button') { tkDo('wave'); tkFx('spark', 4); tkLine(tkPick('button'), 'happy', 'none', true); }
   if (k === 'slap') { tkDo('slap'); tkFx('clap', 5, {s: .14}); SND.sfx('slap'); TK.flash = 1.2; tkLine(tkPick('slap'), 'excited', 'none', true); }
 }
+function tkPokeMany() { const n = performance.now(); TK.pokes = (TK.pokes || []).filter(x => n - x < 3500); TK.pokes.push(n); if (TK.pokes.length >= 6) { TK.pokes = []; return true; } return false; }
 function tkMiss5() { tkLine(tkPick('miss'), 'sad', 'none', true); }
 function tkDo(a) { if (!ACTS.includes(a) && !['hi5', 'slap', 'tickle', 'eat'].includes(a)) return; if (a === 'none') return; TK.act = a; TK.actT = 0; }
 function tkSetEmo(e) { if (!EMO[e]) e = 'calm'; if (e !== TK.emo) { TK.emo = e; TK.emoW = 0; TK.fxT = .2; } tkBg(); tkMood(); }
@@ -9997,6 +10278,8 @@ function adminFill() {
   S.tokens = Math.max(S.tokens || 0, 999); S.lv = Math.max(S.lv || 1, 12); S.xp = S.xp || 0;
   CARDS.forEach(c => { if (!S.cards[c.id]) S.cards[c.id] = Date.now(); });
   FOODS.forEach(f => { S.friends[f.id] = Math.max(S.friends[f.id] || 0, 1); });
+  FRIENDS.forEach(f => { S.friends[f.id] = Math.max(S.friends[f.id] || 0, 1); }); // 사과·연어 같은 음식 친구들
+  try { const w = wst(); Object.keys(SSR).forEach(k => { w.ssr[k] = Math.max(w.ssr[k] || 0, 1); }); } catch (e) {}
   DECOR.forEach(d => { S.decor[d.id] = Math.max(S.decor[d.id] || 0, 3); });
   S.skins = S.skins || {}; S.skins.gold = 1;
   S.mskin = S.mskin || {}; SKINS.forEach(k => { if (k.id !== 'base') S.mskin[k.id] = 1; });
@@ -10092,7 +10375,7 @@ async function boot() {
   comState(); renderGoalChip();
   lightUpNet().then(() => { initCommunity(); const im = $('#iMsg'); if (im) im.textContent = ROOM ? '준비됐어요! 같은 링크를 연 친구와 함께 놀 수 있어요.' : '준비됐어요!'; });
   lightUpVoice();
-  Object.assign(window, {adminFill, krHold, krSos, krCheck, krScrubUI, krApply, krStrap, KR, openKeyring, closeKeyring, krTab, FR, frRender, frPop, NET_: () => ({kind: NET_KIND, me: ME_ID, live: typeof COM !== "undefined" && COM.live, code: myCode(), fr: S.fr, friends: typeof COM !== "undefined" && COM.friends ? [...COM.friends.values()].map(f => f.nick) : null}), TUT, tutStart, tutGo, tutEnd, TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand});
+  Object.assign(window, {adminFill, krHold, krSos, krCheck, krScrubUI, krApply, krStrap, KR, openKeyring, closeKeyring, krTab, FR, frRender, frPop, NET_: () => ({kind: NET_KIND, me: ME_ID, live: typeof COM !== "undefined" && COM.live, code: myCode(), fr: S.fr, friends: typeof COM !== "undefined" && COM.friends ? [...COM.friends.values()].map(f => f.nick) : null}), TUT, tutStart, tutGo, tutEnd, TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand, setFace, faceFor, faceKit, FACES, FACE_KEYS, charModel, loadSkins, tkModels, tkSkinModel, cloFaceThumbs, SkeletonUtils, cloneMiri});
   Object.defineProperty(window, 'S', {get: () => S, configurable: true}); Object.defineProperty(window, 'CHARS', {get: () => CHARS, configurable: true});
   window.__ready = true;
 }
