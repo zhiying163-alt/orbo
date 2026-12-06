@@ -1907,7 +1907,11 @@ body.kr-open #toasts{z-index:70}
 .admin-tag{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;padding:5px 12px;border-radius:99px;background:#3d3332;color:#fff4e6;font:700 11.5px/1 var(--fp,sans-serif);letter-spacing:.02em;pointer-events:none;opacity:.85}
 .ct .pic.face{background:radial-gradient(70% 70% at 50% 40%,#fff,color-mix(in srgb,var(--c) 32%,#fff))}
 .ct .pic.face img{width:100%;height:100%}
+/* v21 시작 화면 */
+#ttl{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100000;background:#cfe6ef;transition:opacity .9s ease,transform .9s ease}
+#ttl.out{opacity:0;transform:scale(1.04);pointer-events:none}
 </style>
+<iframe id="ttl" src="title.html" title="보보 타운 시작 화면" allow="autoplay; fullscreen"></iframe>
 <div id="view"><div id="plates"></div></div>
 
 <div class="hud glass" id="me"><div class="av"><img alt=""></div><div><div class="nm j">하린</div><div class="lv"><span class="lvn">Lv.1</span><span class="bar"><i></i></span></div></div></div>
@@ -2587,6 +2591,7 @@ class Ch {
 }
 let ME = null, followMe = true, blinkT = 0;
 function loop() {
+  if (window.__TTL) { CLK.getDelta(); requestAnimationFrame(loop); return; } // 시작 화면이 떠 있는 동안은 마을 그리기 멈춤
   const raw = CLK.getDelta(), dt = Math.min(.05, raw), t = CLK.elapsedTime; perfTick(raw);
   if (!WORLD_PAUSE) walkStep(dt);
   if (typeof mpTick === 'function') try { mpTick(dt); } catch (e) {}
@@ -3155,6 +3160,7 @@ function faceMat(part, eyeCol) {
   else if (part === 'tear') m = new THREE.MeshPhysicalMaterial({color: lin(.55, .82, 1), roughness: .06, clearcoat: 1, clearcoatRoughness: .05, emissive: lin(.08, .16, .24), envMapIntensity: 1});
   else if (part === 'star') m = new THREE.MeshStandardMaterial({color: lin(1, .82, .3), emissive: lin(.5, .41, .15), roughness: .35});
   else if (part === 'hl') m = new THREE.MeshBasicMaterial({color: 0xffffff});
+  else if (part === 'ledh') m = new THREE.MeshBasicMaterial({color: 0x43d39b, transparent: true, opacity: .45, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
   else if (part === 'led') m = new THREE.MeshStandardMaterial({color: 0xffffff, emissive: new THREE.Color('#7df0c4'), emissiveIntensity: 2.2, roughness: .35, toneMapped: false}); // 디바이스 LED 점 얼굴
   else if (part === 'tongue') m = new THREE.MeshPhysicalMaterial({color: lin(.95, .45, .45), roughness: .4, clearcoat: .4});
   else m = new THREE.MeshStandardMaterial({color: lin(.92, .25, .22), emissive: lin(.2, .03, .02), roughness: .4}); // 화남 표시
@@ -3229,7 +3235,7 @@ function attachFace(root, o) {
         const u = P.getX(i), v = P.getY(i), h = P.getZ(i);
         if (x.m === 'r' && cf) toHead(x.c[0] + u, x.c[1] + v, faceGridAt(cf, x.c[0] + u, x.c[1] + v) + h + .004, tmp);
         else if (x.m === 'r') { const w = REL ? REL.getZ(i) : h; tmp.set(0, 0, 0).addScaledVector(X, u * d).addScaledVector(Y, v * d).addScaledVector(Z, w * d); }
-        else { let s = zb(u, v); if (!isFinite(s)) s = zMid; toHead(u, v, s + h + (x.p === 'led' ? .006 : .003), tmp); }
+        else { let s = zb(u, v); if (!isFinite(s)) s = zMid; toHead(u, v, s + h + (x.p === 'led' ? .012 : .003), tmp); }
         pos[3 * i] = tmp.x; pos[3 * i + 1] = tmp.y; pos[3 * i + 2] = tmp.z;
         nn.set(0, 0, 0).addScaledVector(X, Nn.getX(i)).addScaledVector(Y, Nn.getY(i)).addScaledVector(Z, Nn.getZ(i)).normalize(); nor[3 * i] = nn.x; nor[3 * i + 1] = nn.y; nor[3 * i + 2] = nn.z;
       }
@@ -3240,6 +3246,14 @@ function attachFace(root, o) {
       if (x.m === 'r') { if (cf) m.userData = {a: x.a, k: x.k || 0, p: x.p, cf}; else { m.position.copy(piv); m.userData = {a: x.a, k: x.k || 0, p: x.p, ax: Z.toArray(), up: Y.toArray(), p0: piv.toArray(), d}; } }
       const gk = x.e, pre = part === 'led' ? 'mr_led_' : 'mr_fx_'; if (!groups[pre + gk]) { const gg = new THREE.Group(); gg.name = pre + gk.replace(/^led_/, ''); gg.visible = false; groups[pre + gk] = gg; head.add(gg); }
       groups[pre + gk].add(m);
+      // v21 LED 점마다 은은한 빛 번짐(점을 2배로 키운 반투명 판) → 점 얼굴이 더 진하게 보임
+      const DT = it.g.attributes._dot;
+      if (part === 'led' && DT) {
+        const hp = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) { const cu = DT.getX(i), cv = DT.getY(i), hu = cu + (P.getX(i) - cu) * 2.2, hv = cv + (P.getY(i) - cv) * 2.2; let s = zb(hu, hv); if (!isFinite(s)) s = zMid; toHead(hu, hv, s + P.getZ(i) * .5 + .008, tmp); hp[3 * i] = tmp.x; hp[3 * i + 1] = tmp.y; hp[3 * i + 2] = tmp.z; }
+        const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setIndex(it.g.index.clone()); hg.computeBoundingSphere();
+        const hm = new THREE.Mesh(hg, faceMat('ledh')); hm.name = 'mr_ledh'; hm.renderOrder = 3; hm.castShadow = hm.receiveShadow = false; groups[pre + gk].add(hm);
+      }
     }
     root.userData.hasFace = true; return true;
   } catch (e) { console.warn('attachFace', e); return false; }
@@ -3301,8 +3315,9 @@ function faceAnimCF() {
 const LED_KEYS = ['ok', 'happy', 'high', 'low', 'offline'];
 function setLed(root, key, col, inten = 2.2) {
   if (!root) return false; const r = faceParts(root); if (!r.led) return false;
-  if (!r.ledM) { r.ledM = faceMat('led').clone(); for (const k in r.led) r.led[k].traverse(m => { if (m.isMesh) m.material = r.ledM; }); }
-  if (col) { r.ledM.emissive.set(col); r.ledM.color.set(col); } r.ledM.emissiveIntensity = inten;
+  if (!r.ledM) { r.ledM = faceMat('led').clone(); r.ledH = faceMat('ledh').clone(); for (const k in r.led) r.led[k].traverse(m => { if (m.isMesh) m.material = m.name === 'mr_ledh' ? r.ledH : r.ledM; }); }
+  if (col) { const c = new THREE.Color(col); r.ledM.color.copy(c); r.ledM.emissive.copy(c); r.ledH.color.copy(c); }
+  r.ledM.emissiveIntensity = inten; r.ledH.opacity = Math.min(.55, .3 * inten);
   if (key && !r.led[key]) key = null; if (r.ledCur === key) return true; r.ledCur = key;
   for (const k in r.led) r.led[k].visible = k === key; return true;
 }
@@ -9645,23 +9660,15 @@ function tkPose(dt, t) {
     if (TK.rig) { TK.rig._wave = a === 'wave' ? 1 : 0; animRig({rig: TK.rig, ph: t, hopper: false, _cheer: aL > 1 ? .9 : 0}, t, false, dt); }
   }
   if (P.blush) P.blush.forEach(b => { b.material.opacity += (blush * .9 - b.material.opacity) * Math.min(1, dt * 4); });
-  // v19 표정: 기분·동작에 맞는 얼굴 (팀 표정 샘플 7가지)
   TK.dizzyT = Math.max(0, (TK.dizzyT || 0) - dt); TK.pout = Math.max(0, (TK.pout || 0) - dt);
-  let fk = TK_FACE[E] ?? null;
-  if (TK.think) fk = null;
-  if (a === 'tickle' || a === 'eat' || a === 'slap' || a === 'cheer') fk = 'excited';
-  if (a === 'hug' || TK.pet > .35) fk = 'smile';
-  if (TK.breath > 0) fk = 'smile';
-  if (TK.dizzyT > 0) fk = 'dizzy';
-  if (TK.pout > 0) fk = 'angry';
-  if (TK.faceHold && TK.faceHold.t > performance.now()) fk = TK.faceHold.k;
-  const kr = typeof KR !== 'undefined' && KR.on;
-  if (kr) { // v20 내 키링: 디바이스 LED 점 얼굴 (기본·스마일·당황·어질·연결 끊김)
-    const st = KR.st, joy = ['happy', 'excited', 'love', 'proud'].includes(E) || TK.pet > .35 || a === 'cheer' || a === 'slap';
-    const lk = st === 'off' ? 'offline' : st === 'low' ? 'low' : st === 'mid' ? 'high' : joy ? 'happy' : 'ok';
-    setFace(g, null); setLed(g, lk, st === 'off' ? '#bdb5ad' : KR_ST[st].c, st === 'off' ? .5 : .95);
-  } else { setLed(g, null); setFace(g, fk); }
+  // v21 디바이스 안 보보(보보톡·내 키링)는 LED 점 얼굴만 — 기분·동작·불빛 상태에 따라 기본·스마일·당황·어질·연결 끊김
+  const kr = typeof KR !== 'undefined' && KR.on, joy = ['happy', 'excited', 'love', 'proud'].includes(E) || TK.pet > .35 || ['cheer', 'slap', 'tickle', 'eat', 'hug', 'dance'].includes(a);
+  let lk, lc, li = 1.7;
+  if (kr) { const st = KR.st; lk = st === 'off' ? 'offline' : st === 'low' ? 'low' : st === 'mid' ? 'high' : joy ? 'happy' : 'ok'; lc = KR_ST[st].c; if (st === 'off') { lc = '#8a8178'; li = 1; } }
+  else { lk = TK.dizzyT > 0 ? 'low' : TK.pout > 0 || ['surprised', 'worried', 'careful', 'sad'].includes(E) ? 'high' : E === 'sleepy' ? 'offline' : joy || TK.breath > 0 ? 'happy' : 'ok'; lc = (EMO[E] || EMO.calm).c; if (lk === 'low') lc = '#f07e66'; }
+  setFace(g, null); setLed(g, lk, kr && lk === 'offline' ? lc : ledVivid(lc), li);
 }
+function ledVivid(hex) { const c = new THREE.Color(hex), h = {}; c.getHSL(h); return '#' + c.setHSL(h.h, Math.max(h.s, .9), Math.min(.56, Math.max(.46, h.l))).getHexString(); }
 const TK_FACE = {happy: 'smile', excited: 'excited', love: 'smile', calm: null, think: null, surprised: 'surprised', sad: 'cry', worried: null, sleepy: 'sleepy', proud: 'excited', careful: 'surprised'};
 
 // ---------- 매 프레임 ----------
@@ -9841,7 +9848,7 @@ async function orboInto(dyn) {
   d.traverse(o => { if (!o.isMesh) return; o.userData.orbo = 1; if (o.material === ledM) { o.material = ledM.clone(); o.material.toneMapped = true; led = o; return; }
     // 정원은 렌더 배경이 밝아서 살구색을 조금 더 진하게
     if (!o.material.transmission && o.material.color) { o.material = o.material.clone(); const hsl = {}; o.material.color.getHSL(hsl); if (hsl.s > .3) o.material.color.offsetHSL(0, .08, -.07); o.material.envMapIntensity = .3; } });
-  const bobo = cloneMiri(M.seat); tintNewMiri(bobo, S.tint || 'mint'); tkVivid(bobo); setLed(bobo, 'ok', '#43d39b', 1.15); bobo.position.copy(src.userData.seat); bobo.traverse(o => { if (o.isMesh) { o.userData.orbo = 1; o.castShadow = true; } }); d.add(bobo);
+  const bobo = cloneMiri(M.seat); tintNewMiri(bobo, S.tint || 'mint'); tkVivid(bobo); setLed(bobo, 'ok', ledVivid('#43b98a'), 1.7); bobo.position.copy(src.userData.seat); bobo.traverse(o => { if (o.isMesh) { o.userData.orbo = 1; o.castShadow = true; } }); d.add(bobo);
   const db = new THREE.Box3().setFromObject(d), s = (bb.max.y - bb.min.y) / Math.max(.01, db.max.y - db.min.y);
   d.scale.setScalar(s); d.position.set((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2); dyn.add(d);
   return {led, dev: d};
@@ -10348,6 +10355,24 @@ function adminBadge() {
   if (!ADMIN) return; const b = document.createElement('div'); b.className = 'admin-tag'; b.textContent = '관리자 · 전체 해제'; document.body.appendChild(b);
 }
 
+// ---------- v21 시작 화면: 보보 타운 인트로(낮·노을·밤 + 흰 로고 모션 + 시작하기·설정·나가기) ----------
+// 타이틀은 iframe(title.html / 한 파일 버전은 srcdoc)으로 띄우고, 그 사이 마을은 뒤에서 불러옴(그리기는 멈춤)
+const TTL = {el: null};
+function ttlInit() {
+  const f = document.getElementById('ttl'); if (!f) return; TTL.el = f; window.__TTL = 1;
+  addEventListener('message', e => {
+    const d = e.data; if (!d || !d.orbo || !TTL.el || e.source !== TTL.el.contentWindow) return;
+    if (d.orbo === 'ready') { const G = window.__G, A = window.__A; const as = G ? {G: {town: G.town, miri: G.miri}, A: {ground_col: A && A.ground_col, ground_nrm: A && A.ground_nrm}} : {}; try { TTL.el.contentWindow.postMessage({orboAssets: as}, '*'); } catch (er) {} }
+    if (d.orbo === 'start') ttlClose();
+    if (d.orbo === 'sound') { try { if (SND.on !== d.on) SND.toggle(); } catch (er) {} }
+  });
+}
+function ttlClose() {
+  const f = TTL.el; if (!f) return; window.__TTL = 0; f.classList.add('out');
+  try { SND.kick && SND.kick(); } catch (e) {}
+  setTimeout(() => { f.remove(); TTL.el = null; const i = $('#iNick'); if (i && !$('#intro').classList.contains('out')) try { i.focus({preventScroll: true}); } catch (e) {} }, 900);
+}
+
 // ---------- 시작 ----------
 function fillIcons() {
   $('#rQuest').insertAdjacentHTML('afterbegin', ic('list')); $('#rQuest').style.color = '#f0a733';
@@ -10410,6 +10435,7 @@ function intro(ready) {
   };
 }
 async function boot() {
+  try { ttlInit(); } catch (e) { console.warn('title', e); }
   newDay(); fillIcons(); renderHUD(); renderBody(); setInterval(renderBody, 60000);
   bindUI(); bindChat(); featuresInit(); try { tutInit(); } catch (e) {} try { frInit(); } catch (e) { console.warn('frail', e); } try { mpBar(); } catch (e) {} try { adminFill(); adminBadge(); } catch (e) { console.warn('admin', e); } intro();
   const prog = k => { $('#iLoad').style.width = Math.round(k * 100) + '%'; };
