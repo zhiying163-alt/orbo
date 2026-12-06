@@ -3319,7 +3319,10 @@ function setLed(root, key, col, inten = 2.2) {
   if (col) { const c = new THREE.Color(col); r.ledM.color.copy(c); r.ledM.emissive.copy(c); r.ledH.color.copy(c); }
   r.ledM.emissiveIntensity = inten; r.ledH.opacity = Math.min(.55, .3 * inten);
   if (key && !r.led[key]) key = null; if (r.ledCur === key) return true; r.ledCur = key;
-  for (const k in r.led) r.led[k].visible = k === key; return true;
+  for (const k in r.led) r.led[k].visible = k === key;
+  // LED 얼굴일 땐 보보 원래 눈·볼터치는 숨김 (LED 점 얼굴만)
+  if (!r.cur) { r.eyes.forEach(e => e.visible = !key); r.blush.forEach(b => b.visible = !key); }
+  return true;
 }
 // 모델 준비 함수들이 부르는 도우미: 이름 규칙으로 머리·눈·얼굴 찾기
 function faceForPrepped(root) {
@@ -9665,7 +9668,7 @@ function tkPose(dt, t) {
   const kr = typeof KR !== 'undefined' && KR.on, joy = ['happy', 'excited', 'love', 'proud'].includes(E) || TK.pet > .35 || ['cheer', 'slap', 'tickle', 'eat', 'hug', 'dance'].includes(a);
   if (kr) {
     const st = KR.st, lk = st === 'off' ? 'offline' : st === 'low' ? 'low' : st === 'mid' ? 'high' : joy ? 'happy' : 'ok';
-    setFace(g, null); setLed(g, lk, st === 'off' ? '#8a8178' : ledVivid(KR_ST[st].c), st === 'off' ? 1 : 1.7);
+    setFace(g, null); setLed(g, lk, st === 'off' ? '#6d7c8c' : ledVivid(KR_ST[st].c), st === 'off' ? 1.5 : 1.7);
   } else {
     let fk = TK_FACE[E] ?? null;
     if (TK.think) fk = null;
@@ -10174,7 +10177,7 @@ function krLoop() {
   if (KR.rim) KR.rim.color.copy(KR.led);
   if (pr && pr.btn) { const p = KR.press ? .8 : 1; pr.btn.scale.z += (p - pr.btn.scale.z) * Math.min(1, dt * 18); }
   // 가끔 기분 이펙트
-  TK.fxT -= dt; if (TK.fxT <= 0) { TK.fxT = 1.6 + Math.random() * 1.4; const fx = KR.st === 'off' ? 'z' : KR.st === 'low' ? 'sweat' : KR.st === 'mid' ? null : (EMO[TK.emo] || {}).fx; if (fx && TK.emoW > .5 && !KR.play) tkFx(fx, 1); }
+  // v21.2 키링은 LED 얼굴만 — 표정 이펙트(땀·Z·눈물 등)는 띄우지 않음
   if (TK.fxG) tkFxTick(dt);
   if (TK.parts && TK.parts.mr_head) TK.headW = TK.parts.mr_head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .32, 0));
   else if (TK.fig) TK.headW = TK.fig.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .72, 0));
