@@ -3139,9 +3139,10 @@ const FACES = {
 };
 const FACE_KEYS = Object.keys(FACES);
 let FACE_KIT = null, _faceKitP = null;
+let LED_KIT = [];
 function faceKit() {
-  return _faceKitP || (_faceKitP = loadGLB('expr_kit').then(g => { const L = []; g.scene.traverse(o => { if (o.isMesh) L.push({g: o.geometry, x: o.userData}); }); FACE_KIT = L; return L; })
-    .catch(e => { console.warn('face kit', e); FACE_KIT = []; return FACE_KIT; }));
+  const rd = name => loadGLB(name).then(g => { const L = []; g.scene.traverse(o => { if (o.isMesh) L.push({g: o.geometry, x: o.userData}); }); return L; }).catch(e => { console.warn('kit', name, e); return []; });
+  return _faceKitP || (_faceKitP = Promise.all([rd('expr_kit'), rd('led_kit')]).then(([a, b]) => { FACE_KIT = a; LED_KIT = b; return a; }));
 }
 const _FMAT = {};
 function faceMat(part, eyeCol) {
@@ -3154,6 +3155,7 @@ function faceMat(part, eyeCol) {
   else if (part === 'tear') m = new THREE.MeshPhysicalMaterial({color: lin(.55, .82, 1), roughness: .06, clearcoat: 1, clearcoatRoughness: .05, emissive: lin(.08, .16, .24), envMapIntensity: 1});
   else if (part === 'star') m = new THREE.MeshStandardMaterial({color: lin(1, .82, .3), emissive: lin(.5, .41, .15), roughness: .35});
   else if (part === 'hl') m = new THREE.MeshBasicMaterial({color: 0xffffff});
+  else if (part === 'led') m = new THREE.MeshStandardMaterial({color: 0xffffff, emissive: new THREE.Color('#7df0c4'), emissiveIntensity: 2.2, roughness: .35, toneMapped: false}); // 디바이스 LED 점 얼굴
   else if (part === 'tongue') m = new THREE.MeshPhysicalMaterial({color: lin(.95, .45, .45), roughness: .4, clearcoat: .4});
   else m = new THREE.MeshStandardMaterial({color: lin(.92, .25, .22), emissive: lin(.2, .03, .02), roughness: .4}); // 화남 표시
   m.name = 'fx_' + part; return _FMAT[k] = m;
@@ -3209,24 +3211,35 @@ function attachFace(root, o) {
     const toHead = (u, v, w, out) => out.copy(O).addScaledVector(X, u * d).addScaledVector(Y, v * d).addScaledVector(Z, w * d);
     // 눈 색은 그 보보 눈 재질 색으로
     let eyeCol = null; o.eyes[0].traverse(m => { if (!eyeCol && m.isMesh && m.name !== 'mr_hi' && m.material && m.material.color) eyeCol = m.material.color; });
-    const groups = {}, tmp = new THREE.Vector3(), nn = new THREE.Vector3();
-    for (const it of FACE_KIT) {
-      const x = it.x, P = it.g.attributes.position, Nn = it.g.attributes.normal, n = P.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
-      const piv = new THREE.Vector3();
-      if (x.m === 'r') { const zc = zb(x.c[0], x.c[1]); const wc = (x.hc != null && isFinite(zc)) ? zc + x.hc : x.c[2]; toHead(x.c[0], x.c[1], wc, piv); }
+    const groups = {}, tmp = new THREE.Vector3(), nn = new THREE.Vector3(), ledM = faceMat('led');
+    for (const it of [...FACE_KIT, ...(o.led === false ? [] : LED_KIT)]) {
+      const x = it.x, P = it.g.attributes.position, Nn = it.g.attributes.normal, REL = it.g.attributes._rel, n = P.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+      const piv = new THREE.Vector3(); let cf = null;
+      if (x.m === 'r') {
+        const zc = zb(x.c[0], x.c[1]); const wc = (x.hc != null && isFinite(zc)) ? zc + x.hc : x.c[2]; toHead(x.c[0], x.c[1], wc, piv);
+        // v20: 움직이는 조각도 둥근 얼굴 겉면을 따라가게 — 조각 둘레 높이 지도를 만들어 두고 매 프레임 다시 얹음
+        let R0 = 0; for (let i = 0; i < n; i++) R0 = Math.max(R0, Math.hypot(P.getX(i), P.getY(i)));
+        const R = R0 * 1.3 + (x.a === 'float' ? .2 : x.a === 'drip' ? .06 : .02), N = 20, hg = new Array(N * N); let ok = 0, steep = 0;
+        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const s = zb(x.c[0] - R + 2 * R * i / (N - 1), x.c[1] - R + 2 * R * j / (N - 1)); hg[j * N + i] = isFinite(s) ? +s.toFixed(4) : null; if (isFinite(s)) ok++; }
+        for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) { const a = hg[j * N + i], b = hg[j * N + i + 1]; if (a != null && b != null && Math.abs(a - b) > 2 * R / (N - 1) * 1.6) steep++; }
+        const inner = (() => { let c = 0, t = 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const du = -1 + 2 * i / (N - 1), dv = -1 + 2 * j / (N - 1); if (du * du + dv * dv > (R0 / R) ** 2) continue; t++; if (hg[j * N + i] != null) c++; } return t ? c / t : 0; })();
+        if (inner > .97 && steep < 3) { for (let k = 0; k < hg.length; k++) if (hg[k] == null) hg[k] = isFinite(zc) ? zc : wc; cf = {c: x.c, R, N, hg, O: O.toArray(), X: X.toArray(), Y: Y.toArray(), Z: Z.toArray(), d}; }
+      }
       for (let i = 0; i < n; i++) {
         const u = P.getX(i), v = P.getY(i), h = P.getZ(i);
-        if (x.m === 'r') tmp.set(0, 0, 0).addScaledVector(X, u * d).addScaledVector(Y, v * d).addScaledVector(Z, h * d);
-        else { let s = zb(u, v); if (!isFinite(s)) s = zMid; toHead(u, v, s + h + .003, tmp); }
+        if (x.m === 'r' && cf) toHead(x.c[0] + u, x.c[1] + v, faceGridAt(cf, x.c[0] + u, x.c[1] + v) + h + .004, tmp);
+        else if (x.m === 'r') { const w = REL ? REL.getZ(i) : h; tmp.set(0, 0, 0).addScaledVector(X, u * d).addScaledVector(Y, v * d).addScaledVector(Z, w * d); }
+        else { let s = zb(u, v); if (!isFinite(s)) s = zMid; toHead(u, v, s + h + (x.p === 'led' ? .006 : .003), tmp); }
         pos[3 * i] = tmp.x; pos[3 * i + 1] = tmp.y; pos[3 * i + 2] = tmp.z;
         nn.set(0, 0, 0).addScaledVector(X, Nn.getX(i)).addScaledVector(Y, Nn.getY(i)).addScaledVector(Z, Nn.getZ(i)).normalize(); nor[3 * i] = nn.x; nor[3 * i + 1] = nn.y; nor[3 * i + 2] = nn.z;
       }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(it.g.index.clone()); g.computeBoundingSphere();
-      const part = FACE_PART[x.p] || 'mark', m = new THREE.Mesh(g, faceMat(part, part === 'ink' ? eyeCol : null)); m.name = 'mr_fxm'; m.castShadow = false; m.receiveShadow = false;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(it.g.index.clone());
+      if (cf) { g.setAttribute('aK', new THREE.BufferAttribute(Float32Array.from(P.array), 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3().copy(O).addScaledVector(X, x.c[0] * d).addScaledVector(Y, x.c[1] * d), cf.R * d * 1.6); } else g.computeBoundingSphere();
+      const part = x.p === 'led' ? 'led' : (FACE_PART[x.p] || 'mark'), m = new THREE.Mesh(g, part === 'led' ? ledM : faceMat(part, part === 'ink' ? eyeCol : null)); m.name = part === 'led' ? 'mr_ledm' : 'mr_fxm'; m.castShadow = false; m.receiveShadow = false;
       if (part === 'blush') m.renderOrder = 2;
-      if (x.m === 'r') { m.position.copy(piv); m.userData = {a: x.a, k: x.k || 0, p: x.p, ax: Z.toArray(), up: Y.toArray(), p0: piv.toArray(), d}; }
-      const gk = x.e; if (!groups[gk]) { const gg = new THREE.Group(); gg.name = 'mr_fx_' + gk; gg.visible = false; groups[gk] = gg; head.add(gg); }
-      groups[gk].add(m);
+      if (x.m === 'r') { if (cf) m.userData = {a: x.a, k: x.k || 0, p: x.p, cf}; else { m.position.copy(piv); m.userData = {a: x.a, k: x.k || 0, p: x.p, ax: Z.toArray(), up: Y.toArray(), p0: piv.toArray(), d}; } }
+      const gk = x.e, pre = part === 'led' ? 'mr_led_' : 'mr_fx_'; if (!groups[pre + gk]) { const gg = new THREE.Group(); gg.name = pre + gk.replace(/^led_/, ''); gg.visible = false; groups[pre + gk] = gg; head.add(gg); }
+      groups[pre + gk].add(m);
     }
     root.userData.hasFace = true; return true;
   } catch (e) { console.warn('attachFace', e); return false; }
@@ -3234,8 +3247,8 @@ function attachFace(root, o) {
 // 표정 바꾸기 (null = 원래 얼굴). 복제한 보보마다 따로 기억
 function faceParts(root) {
   if (root._fx) return root._fx; const r = {g: {}, eyes: [], blush: [], anim: [], cur: null};
-  root.traverse(o => { if (/^mr_fx_/.test(o.name)) r.g[o.name.slice(6)] = o; else if (/^mr_eye[LR]$/.test(o.name) || o.userData.eye === true) r.eyes.push(o); else if (o.name === 'mr_blush') r.blush.push(o); });
-  for (const k in r.g) r.g[k].traverse(m => { if (m.isMesh && m.userData.a) { m.onBeforeRender = faceAnim; r.anim.push(m); } });
+  root.traverse(o => { if (/^mr_led_/.test(o.name)) (r.led = r.led || {})[o.name.slice(7)] = o; else if (/^mr_fx_/.test(o.name)) r.g[o.name.slice(6)] = o; else if (/^mr_eye[LR]$/.test(o.name) || o.userData.eye === true) r.eyes.push(o); else if (o.name === 'mr_blush') r.blush.push(o); });
+  for (const k in r.g) r.g[k].traverse(m => { if (m.isMesh && m.userData.a) { m.onBeforeRender = m.userData.cf ? faceAnimCF : faceAnim; r.anim.push(m); } });
   return root._fx = r;
 }
 function setFace(root, key) {
@@ -3261,6 +3274,37 @@ function faceAnim() {
   else if (u.a === 'drip') { const s = Math.sin(t * 4.2 + k * 1.3); _fb.fromArray(u.up); o.position.fromArray(u.p0).addScaledVector(_fb, -Math.max(0, s) * u.d * .035); o.scale.set(1, 1 + .1 * s, 1); }
   else if (u.a === 'pulse') { o.scale.setScalar(1 + .16 * Math.max(0, Math.sin(t * 7))); }
   o.updateMatrixWorld(true);
+}
+// v20 얼굴 겉면을 따라가는 조각: 조각 둘레 높이 지도(hg)에서 높이를 읽음
+function faceGridAt(cf, u, v) {
+  const N = cf.N, R = cf.R, gx = Math.max(0, Math.min(N - 1.001, (u - cf.c[0] + R) / (2 * R) * (N - 1))), gy = Math.max(0, Math.min(N - 1.001, (v - cf.c[1] + R) / (2 * R) * (N - 1)));
+  const x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, H = cf.hg;
+  return (H[y0 * N + x0] * (1 - fx) + H[y0 * N + x0 + 1] * fx) * (1 - fy) + (H[(y0 + 1) * N + x0] * (1 - fx) + H[(y0 + 1) * N + x0 + 1] * fx) * fy;
+}
+function faceAnimCF() {
+  const o = this, u = o.userData, cf = u.cf, t = performance.now() / 1000, k = u.k || 0, g = o.geometry, K = g.attributes.aK, P = g.attributes.position, n = K.count;
+  if (g.userData.ft === t) return; g.userData.ft = t; // 같은 프레임에 여러 번 그려도 한 번만
+  let ang = 0, sc = 1, sy = 1, du0 = 0, dv0 = 0, dh = 0;
+  if (u.a === 'spin') { ang = t * (u.p === 'eyes' ? (k ? -5.5 : 5.5) : (k % 2 ? -2.6 : 2.6)); if (u.p === 'stars') dv0 = Math.sin(t * 3 + k * 2.1) * .03; }
+  else if (u.a === 'twinkle') { sc = .45 + .55 * Math.abs(Math.sin(t * 3.2 + k * 1.7)); ang = Math.sin(t * 2 + k) * .5; }
+  else if (u.a === 'float') { const ph = (t * .42 + k * .5) % 1; dv0 = (ph - .3) * .22; sc = Math.max(.01, Math.sin(Math.min(1, ph * 1.25) * Math.PI)) * (.85 + k * .15); }
+  else if (u.a === 'drip') { const s = Math.sin(t * 4.2 + k * 1.3); dv0 = -Math.max(0, s) * .035; sy = 1 + .1 * s; }
+  else if (u.a === 'pulse') { sc = 1 + .16 * Math.max(0, Math.sin(t * 7)); dh = .004 * sc; }
+  const ca = Math.cos(ang), sa = Math.sin(ang), O = cf.O, X = cf.X, Y = cf.Y, Z = cf.Z, d = cf.d, c0 = cf.c[0] + du0, c1 = cf.c[1] + dv0, A = P.array;
+  for (let i = 0; i < n; i++) {
+    const a = K.getX(i) * sc, b = K.getY(i) * sc * sy, uu = c0 + a * ca - b * sa, vv = c1 + a * sa + b * ca, w = faceGridAt(cf, uu, vv) + K.getZ(i) + .004 + dh;
+    A[3 * i] = O[0] + (X[0] * uu + Y[0] * vv + Z[0] * w) * d; A[3 * i + 1] = O[1] + (X[1] * uu + Y[1] * vv + Z[1] * w) * d; A[3 * i + 2] = O[2] + (X[2] * uu + Y[2] * vv + Z[2] * w) * d;
+  }
+  P.needsUpdate = true;
+}
+// v20 디바이스 LED 점 얼굴 (기본·스마일·당황·어질·연결 끊김) — 원래 눈은 그대로 두고 그 위에 빛나는 점
+const LED_KEYS = ['ok', 'happy', 'high', 'low', 'offline'];
+function setLed(root, key, col, inten = 2.2) {
+  if (!root) return false; const r = faceParts(root); if (!r.led) return false;
+  if (!r.ledM) { r.ledM = faceMat('led').clone(); for (const k in r.led) r.led[k].traverse(m => { if (m.isMesh) m.material = r.ledM; }); }
+  if (col) { r.ledM.emissive.set(col); r.ledM.color.set(col); } r.ledM.emissiveIntensity = inten;
+  if (key && !r.led[key]) key = null; if (r.ledCur === key) return true; r.ledCur = key;
+  for (const k in r.led) r.led[k].visible = k === key; return true;
 }
 // 모델 준비 함수들이 부르는 도우미: 이름 규칙으로 머리·눈·얼굴 찾기
 function faceForPrepped(root) {
@@ -9407,11 +9451,12 @@ function prepDevice(gl) {
   sc.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
     let top = o; while (top.parent && top.parent !== sc) top = top.parent; const nm = top.name || o.name;
     if (/캐릭터/.test(nm)) { o.visible = false; const b = new THREE.Box3().setFromObject(o); charBox = charBox ? charBox.union(b) : b; return; }
-    if (/상단/.test(nm)) { o.material = new THREE.MeshPhysicalMaterial({color: 0xf8fafa, roughness: .025, metalness: 0, transmission: 1, thickness: .04, ior: 1.46, attenuationColor: new THREE.Color('#eef2f3'), attenuationDistance: 4, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.15}); o.castShadow = false; parts.glass = o; return; }
-    if (/led/i.test(nm)) { o.material = new THREE.MeshStandardMaterial({color: 0x202020, emissive: new THREE.Color('#9be8cf'), emissiveIntensity: 1.6, roughness: .3, toneMapped: false}); parts.led = o; return; }
-    if (/버튼/.test(nm)) { o.material = new THREE.MeshPhysicalMaterial({color: new THREE.Color('#f6b57c'), roughness: .36, clearcoat: .55, clearcoatRoughness: .2, sheen: .15, sheenColor: new THREE.Color('#fff0e0'), envMapIntensity: .5}); parts.btn = o; return; }
-    // 하단 캡슐: 시안 렌더(살구색 실리콘)처럼
-    const m0 = o.material; const p = new THREE.MeshPhysicalMaterial({color: new THREE.Color('#f9c189'), roughness: .42, clearcoat: .35, clearcoatRoughness: .3, sheen: .2, sheenRoughness: .6, sheenColor: new THREE.Color('#ffe9d4'), envMapIntensity: .42}); if (m0.color.getHSL({}).s < .2) p.color.set('#fbefe2'); o.material = p; });
+    // v20 최종 디바이스(팀 모델): 채도·밝기를 올려 더 또렷하게 — 민트빛 유리, 진한 살구 실리콘, 선명한 LED
+    if (/상단/.test(nm)) { o.material = new THREE.MeshPhysicalMaterial({color: 0xf4fffb, roughness: .02, metalness: 0, transmission: 1, thickness: .05, ior: 1.46, attenuationColor: new THREE.Color('#dcf8ee'), attenuationDistance: 5, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.25}); o.castShadow = false; parts.glass = o; return; }
+    if (/led/i.test(nm)) { o.material = new THREE.MeshStandardMaterial({color: 0x202020, emissive: new THREE.Color('#5ff2bd'), emissiveIntensity: 2.1, roughness: .3, toneMapped: false}); parts.led = o; return; }
+    if (/버튼/.test(nm)) { o.material = new THREE.MeshPhysicalMaterial({color: new THREE.Color('#ff9a5e'), roughness: .3, clearcoat: .7, clearcoatRoughness: .15, sheen: .2, sheenColor: new THREE.Color('#ffe6cf'), envMapIntensity: .6}); parts.btn = o; return; }
+    // 하단 캡슐: 살구색 실리콘 (더 진하고 밝게)
+    const m0 = o.material; const p = new THREE.MeshPhysicalMaterial({color: new THREE.Color('#ffae72'), roughness: .38, clearcoat: .45, clearcoatRoughness: .24, sheen: .3, sheenRoughness: .5, sheenColor: new THREE.Color('#ffe2c8'), envMapIntensity: .55}); if (m0.color.getHSL({}).s < .2) p.color.set('#fff1e2'); o.material = p; });
   // 캐릭터 자리 크기에 보보 키(1)를 맞춤
   const ch = charBox || new THREE.Box3(new THREE.Vector3(-26, 62, -24), new THREE.Vector3(27, 127, 24)); const s = SEAT_H / (ch.max.y - ch.min.y);
   sc.scale.setScalar(s); const c = ch.getCenter(new THREE.Vector3());
@@ -9522,7 +9567,7 @@ async function tkSetSkin(sk, quiet) {
   const tok = TK.skinTok = (TK.skinTok || 0) + 1; const r = await tkSkinModel(sk); if (tok !== TK.skinTok || !TK.dev) return;
   if (TK.fig) { TK.dev.remove(TK.fig); TK.fig = null; } TK.mix = null;
   let g;
-  if (r.kind === 'seat') { g = cloneMiri(r.src); tintNewMiri(g, S.tint || 'mint'); if ((S.tint || 'mint') !== 'gold') g.traverse(o => { if (o.isMesh && o.name === 'mr_skull' && o.material.map) { o.material.color.set('#ffffff'); o.material.roughness = .45; } }); }
+  if (r.kind === 'seat') { g = cloneMiri(r.src); tintNewMiri(g, S.tint || 'mint'); tkVivid(g); if ((S.tint || 'mint') !== 'gold') g.traverse(o => { if (o.isMesh && o.name === 'mr_skull' && o.material.map) { o.material.color.set('#ffffff'); o.material.roughness = .45; } }); }
   else if (r.kind === 'anim') { g = SkeletonUtils.clone(r.src); tintNewMiri(g, S.tint || 'mint'); const clip = TK.clips && TK.clips.get(r.src); if (clip) { TK.mix = new THREE.AnimationMixer(g); TK.mix.clipAction(clip).play(); TK.mix.setTime(Math.random() * 10); } }
   else { g = r.src; const bb = new THREE.Box3().setFromObject(g); g.scale.multiplyScalar(SEAT_H * 1.05 / Math.max(.01, bb.max.y - bb.min.y)); }
   const holder = new THREE.Group(); holder.add(g); holder.position.copy(TK.dev.userData.seat); TK.dev.add(holder);
@@ -9533,6 +9578,9 @@ async function tkSetSkin(sk, quiet) {
   if (!quiet) { TK.act = 'spin'; TK.actT = 0; tkFx('spark', 6); SND.sfx('chime'); }
 }
 
+function tkVivid(g) { // v20 캡슐 속 보보도 채도·밝기 조금 올림 (머리 그림·눈은 그대로)
+  g.traverse(o => { if (!o.isMesh || !o.material || o.material.map || /eye|mr_fx|mr_led|mr_hi|mr_blush/.test(o.name) || !o.material.color) return; o.material = o.material.clone(); const h = {}; o.material.color.getHSL(h); if (h.s > .15 && h.l > .3) o.material.color.offsetHSL(0, .1, .02); });
+}
 // ---------- 포즈 ----------
 const _tq = new THREE.Quaternion(), _te = new THREE.Euler();
 function tkPose(dt, t) {
@@ -9604,11 +9652,15 @@ function tkPose(dt, t) {
   if (a === 'tickle' || a === 'eat' || a === 'slap' || a === 'cheer') fk = 'excited';
   if (a === 'hug' || TK.pet > .35) fk = 'smile';
   if (TK.breath > 0) fk = 'smile';
-  if (typeof KR !== 'undefined' && KR.on && KR.st === 'low') fk = 'dizzy'; // 키링 코랄 = 어지러워요
   if (TK.dizzyT > 0) fk = 'dizzy';
   if (TK.pout > 0) fk = 'angry';
   if (TK.faceHold && TK.faceHold.t > performance.now()) fk = TK.faceHold.k;
-  setFace(g, fk);
+  const kr = typeof KR !== 'undefined' && KR.on;
+  if (kr) { // v20 내 키링: 디바이스 LED 점 얼굴 (기본·스마일·당황·어질·연결 끊김)
+    const st = KR.st, joy = ['happy', 'excited', 'love', 'proud'].includes(E) || TK.pet > .35 || a === 'cheer' || a === 'slap';
+    const lk = st === 'off' ? 'offline' : st === 'low' ? 'low' : st === 'mid' ? 'high' : joy ? 'happy' : 'ok';
+    setFace(g, null); setLed(g, lk, st === 'off' ? '#bdb5ad' : KR_ST[st].c, st === 'off' ? .5 : .95);
+  } else { setLed(g, null); setFace(g, fk); }
 }
 const TK_FACE = {happy: 'smile', excited: 'excited', love: 'smile', calm: null, think: null, surprised: 'surprised', sad: 'cry', worried: null, sleepy: 'sleepy', proud: 'excited', careful: 'surprised'};
 
@@ -9789,7 +9841,7 @@ async function orboInto(dyn) {
   d.traverse(o => { if (!o.isMesh) return; o.userData.orbo = 1; if (o.material === ledM) { o.material = ledM.clone(); o.material.toneMapped = true; led = o; return; }
     // 정원은 렌더 배경이 밝아서 살구색을 조금 더 진하게
     if (!o.material.transmission && o.material.color) { o.material = o.material.clone(); const hsl = {}; o.material.color.getHSL(hsl); if (hsl.s > .3) o.material.color.offsetHSL(0, .08, -.07); o.material.envMapIntensity = .3; } });
-  const bobo = cloneMiri(M.seat); tintNewMiri(bobo, S.tint || 'mint'); bobo.position.copy(src.userData.seat); bobo.traverse(o => { if (o.isMesh) { o.userData.orbo = 1; o.castShadow = true; } }); d.add(bobo);
+  const bobo = cloneMiri(M.seat); tintNewMiri(bobo, S.tint || 'mint'); tkVivid(bobo); setLed(bobo, 'ok', '#43d39b', 1.15); bobo.position.copy(src.userData.seat); bobo.traverse(o => { if (o.isMesh) { o.userData.orbo = 1; o.castShadow = true; } }); d.add(bobo);
   const db = new THREE.Box3().setFromObject(d), s = (bb.max.y - bb.min.y) / Math.max(.01, db.max.y - db.min.y);
   d.scale.setScalar(s); d.position.set((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2); dyn.add(d);
   return {led, dev: d};
@@ -9977,10 +10029,10 @@ function closeKeyring(quiet) {
 // ---------- 무대 ----------
 function krStage() {
   const cv = $('#krCv');
-  const R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: false}); R.setPixelRatio(window.__PR || Math.min(2, devicePixelRatio)); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.03; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  const R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: false}); R.setPixelRatio(window.__PR || Math.min(2, devicePixelRatio)); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.16; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   const scn = new THREE.Scene();
   KR.bgC = document.createElement('canvas'); KR.bgC.width = 16; KR.bgC.height = 256; KR.bgT = new THREE.CanvasTexture(KR.bgC); KR.bgT.colorSpace = THREE.SRGBColorSpace; scn.background = KR.bgT;
-  const pm = new THREE.PMREMGenerator(R); scn.environment = pm.fromScene(new RoomEnvironment(R), .04).texture; scn.environmentIntensity = .38;
+  const pm = new THREE.PMREMGenerator(R); scn.environment = pm.fromScene(new RoomEnvironment(R), .04).texture; scn.environmentIntensity = .46;
   scn.add(new THREE.HemisphereLight(0xffffff, 0xd2c6b8, .26));
   const sun = new THREE.DirectionalLight(0xfff6ec, 1.85); sun.position.set(-2.6, 4.8, 3.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -2.2, right: 2.2, top: 4, bottom: -1.2, near: .5, far: 14}); sun.shadow.bias = -.0003; sun.shadow.normalBias = .02; sun.shadow.radius = 7; sun.shadow.blurSamples = 16; scn.add(sun);
   const fill = new THREE.DirectionalLight(0xf1f4ff, .42); fill.position.set(3.4, 2.2, 2.4); scn.add(fill);
@@ -10375,7 +10427,7 @@ async function boot() {
   comState(); renderGoalChip();
   lightUpNet().then(() => { initCommunity(); const im = $('#iMsg'); if (im) im.textContent = ROOM ? '준비됐어요! 같은 링크를 연 친구와 함께 놀 수 있어요.' : '준비됐어요!'; });
   lightUpVoice();
-  Object.assign(window, {adminFill, krHold, krSos, krCheck, krScrubUI, krApply, krStrap, KR, openKeyring, closeKeyring, krTab, FR, frRender, frPop, NET_: () => ({kind: NET_KIND, me: ME_ID, live: typeof COM !== "undefined" && COM.live, code: myCode(), fr: S.fr, friends: typeof COM !== "undefined" && COM.friends ? [...COM.friends.values()].map(f => f.nick) : null}), TUT, tutStart, tutGo, tutEnd, TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand, setFace, faceFor, faceKit, FACES, FACE_KEYS, charModel, loadSkins, tkModels, tkSkinModel, cloFaceThumbs, SkeletonUtils, cloneMiri});
+  Object.assign(window, {adminFill, krHold, krSos, krCheck, krScrubUI, krApply, krStrap, KR, openKeyring, closeKeyring, krTab, FR, frRender, frPop, NET_: () => ({kind: NET_KIND, me: ME_ID, live: typeof COM !== "undefined" && COM.live, code: myCode(), fr: S.fr, friends: typeof COM !== "undefined" && COM.friends ? [...COM.friends.values()].map(f => f.nick) : null}), TUT, tutStart, tutGo, tutEnd, TK, EMO, openTalk, closeTalk, tkLine, tkDo, tkSetEmo, tkPlay, CAM_: () => CAM, SEAT, seatSit, seatStand, toggleFull, SCN_: () => SCN, THREE, WALK, hAt, canStand, cellOf, syncPeers, PEERS, PEER_CH, MP, mpSay, R3_: () => R3, GFX, openCloset, closeCloset, openSkinsSheet, dressMiri, CLO, outerH, rivAll, lakeQ, pathD, HAMLETS, WQ, POP, popShow, showGCard, itemOf, openDraw, drawSave, DRW, equipSkin, openSkins, SKINS, MODELS, PERSONA, PERF, SND, openHelp, toggleCharView, CAMV, perfDown, animRig, W3, TOWNP0: TOWN.P0, swapMiriInto, STATUES, $, visit, openPlace, openHub, openGacha, closeGacha, openProfile, openChat, closeSheet, rotateBy, zoomBy, openQuests, openBook, sendChat, G, GA, focusOn, ME: () => ME, openAdventure, startPeak, openShelf, gTab, openDiary, openServer, closeServer, SRVQ, srvCheck, srvSend, srvChannel, buddyOpen, buddyAct, BD, openGuide, openGuide3D, b3OpenBook, B3, GB, closeGuide, gbTurn, setPalette, WQ, worldTick, CAMS, checkBingo, S: () => S, SH: () => SH, showShelfCard, SH_ITEMS, PK: () => PKs, WALK, hAt, canStand, setFace, setLed, faceFor, faceKit, FACES, FACE_KEYS, charModel, loadSkins, tkModels, tkSkinModel, cloFaceThumbs, SkeletonUtils, cloneMiri});
   Object.defineProperty(window, 'S', {get: () => S, configurable: true}); Object.defineProperty(window, 'CHARS', {get: () => CHARS, configurable: true});
   window.__ready = true;
 }
