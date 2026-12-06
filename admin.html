@@ -3747,7 +3747,7 @@ function prepSkin(scene) {
   const big = headM.length ? headM : bodyP.map(p => mesh(p.g, p.mat, 'mr_skull'));
   const hb = _bb(big), hp = new THREE.Vector3((hb.min.x + hb.max.x) / 2, headM.length ? hb.min.y + (hb.max.y - hb.min.y) * .15 : MIRI_H * .32, (hb.min.z + hb.max.z) / 2);
   const hc = hb.getCenter(new THREE.Vector3());
-  const acc = parts.filter(p => is(p, /코|고글|Cylinder|Sweep|Sphere/)).map(p => mesh(p.g, p.mat, /Sweep|Sphere/.test(p.name) ? 'mr_orbm' : 'mr_acc'));
+  const acc = parts.filter(p => is(p, /코|고글|Cylinder|Sweep|Sphere/)).map(p => { const m = mesh(p.g, p.mat, /Sweep|Sphere/.test(p.name) ? 'mr_orbm' : 'mr_acc'); if (/코/.test(p.name)) m.userData.nose = true; return m; });
   const head = _pivot('mr_head', [...big, ...acc], hp); body.add(head);
   if (headM.length) bodyP.forEach(p => body.add(mesh(p.g, p.mat, 'mr_torso')));
   // 눈: 머리 겉면 밖으로 살짝 꺼내서 깜빡이는 축 (모델에 따라 얼굴에 반쯤 묻혀 있음)
@@ -3902,13 +3902,13 @@ function attachFace(root, o) {
         const hm = new THREE.Mesh(hg, faceMat('ledh')); hm.name = 'mr_ledh'; hm.renderOrder = 3; hm.castShadow = hm.receiveShadow = false; groups[pre + gk].add(hm);
       }
     }
-    root.userData.hasFace = true; return true;
+    root.userData.hasFace = true; root.userData.faceM = F.toArray(); return true;
   } catch (e) { console.warn('attachFace', e); return false; }
 }
 // 표정 바꾸기 (null = 원래 얼굴). 복제한 보보마다 따로 기억
 function faceParts(root) {
   if (root._fx) return root._fx; const r = {g: {}, eyes: [], blush: [], anim: [], cur: null};
-  root.traverse(o => { if (/^mr_led_/.test(o.name)) (r.led = r.led || {})[o.name.slice(7)] = o; else if (/^mr_fx_/.test(o.name)) r.g[o.name.slice(6)] = o; else if (/^mr_eye[LR]$/.test(o.name) || o.userData.eye === true) r.eyes.push(o); else if (o.name === 'mr_blush') r.blush.push(o); });
+  root.traverse(o => { if (/^mr_led_/.test(o.name)) (r.led = r.led || {})[o.name.slice(7)] = o; else if (/^mr_fx_/.test(o.name)) r.g[o.name.slice(6)] = o; else if (/^mr_eye[LR]$/.test(o.name) || o.userData.eye === true) r.eyes.push(o); else if (o.name === 'mr_blush') r.blush.push(o); if (o.isMesh && (o.name === 'mr_nose' || o.userData.nose)) (r.nose = r.nose || []).push(o); });
   for (const k in r.g) r.g[k].traverse(m => { if (m.isMesh && m.userData.a) { m.onBeforeRender = m.userData.cf ? faceAnimCF : faceAnim; r.anim.push(m); } });
   return root._fx = r;
 }
@@ -3969,6 +3969,22 @@ function setLed(root, key, col, inten = 2.2) {
   for (const k in r.led) r.led[k].visible = k === key;
   // LED 얼굴일 땐 보보 원래 눈·볼터치는 숨김 (LED 점 얼굴만)
   if (!r.cur) { r.eyes.forEach(e => e.visible = !key); r.blush.forEach(b => b.visible = !key); }
+  (r.nose || []).forEach(n => n.visible = !key); // 가운데 코(점)도 LED 얼굴일 땐 숨김
+  // 모델 꼭짓점 색에 칠해진 볼터치(냥냥·탐험가)도 LED 얼굴일 땐 피부색으로
+  if (!r.vc) { r.vc = []; root.traverse(o => { if (o.isMesh && o.geometry.attributes.color && o.geometry.attributes.position.count > 5000 && !/mr_acc/.test(o.name)) r.vc.push(o); }); }
+  const headG = Object.values(r.g)[0] && Object.values(r.g)[0].parent, FM = root.userData.faceM;
+  r.vc.forEach(o => { const g = o.geometry; if (!g.userData.cOrig) { const C = g.attributes.color, P = g.attributes.position, n = C.count, A = new Float32Array(n * 3), c = new THREE.Color(), h = {};
+      // 이 메시의 크림색(얼굴 바탕) 평균
+      let sr = 0, sg = 0, sb = 0, sn = 0; for (let i = 0; i < n; i += 3) { c.setRGB(C.getX(i), C.getY(i), C.getZ(i)); c.getHSL(h); if (h.h > .07 && h.h < .11 && h.s > .45 && h.l > .62) { sr += c.r; sg += c.g; sb += c.b; sn++; } }
+      const base = sn ? new THREE.Color(sr / sn, sg / sn, sb / sn) : new THREE.Color('#f3e2d3').convertSRGBToLinear();
+      let M = null; if (FM && headG) { root.updateMatrixWorld(true); M = new THREE.Matrix4().fromArray(FM).multiply(new THREE.Matrix4().copy(headG.matrixWorld).invert()).multiply(o.matrixWorld); }
+      const v = new THREE.Vector3();
+      for (let i = 0; i < n; i++) { c.setRGB(C.getX(i), C.getY(i), C.getZ(i)); let k = 0;
+        if (M) { v.fromBufferAttribute(P, i).applyMatrix4(M); if (v.z > -.6) { const dd = Math.min(Math.hypot(v.x - .56, (v.y + .25) * 1.25), Math.hypot(v.x + .56, (v.y + .25) * 1.25)); k = Math.max(0, Math.min(1, (.5 - dd) / .14)); } }
+        c.getHSL(h); if ((h.h < .045 || h.h > .9) && h.s > .1) k = Math.max(k, Math.min(1, (h.s - .1) / .12));
+        if (k > 0) c.lerp(base, k); A[3 * i] = c.r; A[3 * i + 1] = c.g; A[3 * i + 2] = c.b; }
+      g.userData.cOrig = C; g.userData.cNB = new THREE.BufferAttribute(A, 3); }
+    g.setAttribute('color', key ? g.userData.cNB : g.userData.cOrig); });
   return true;
 }
 // 모델 준비 함수들이 부르는 도우미: 이름 규칙으로 머리·눈·얼굴 찾기
@@ -10105,7 +10121,7 @@ function prepAnimSkin(gl) {
   sc.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
     if (!mats.has(o.material)) { const m0 = o.material, vc = !!o.geometry.attributes.color, dark = m0.color.getHSL({}).l < .45; const p = new THREE.MeshPhysicalMaterial({name: m0.name, color: vc ? 0xffffff : m0.color.clone(), vertexColors: vc, roughness: dark ? .25 : .52, clearcoat: dark ? .6 : .16, clearcoatRoughness: .3, sheen: .07, sheenColor: new THREE.Color('#fff4ea'), envMapIntensity: .45}); if (!vc) { _deepen(p.color); p.color.convertSRGBToLinear(); } mats.set(m0, p); }
     o.material = mats.get(o.material); if (o.geometry.attributes.color && !o.geometry.userData.deep) { _deepenVC(o.geometry); o.geometry.userData.deep = 1; }
-    if (/^눈|^코/.test(o.name)) o.userData.eye = /^눈/.test(o.name); if (/렌즈|테|밴드/.test(o.name)) o.name = 'mr_acc_' + o.name; });
+    if (/^눈|^코/.test(o.name)) { o.userData.eye = /^눈/.test(o.name); if (/^코/.test(o.name)) o.userData.nose = true; } if (/렌즈|테|밴드/.test(o.name)) o.name = 'mr_acc_' + o.name; });
   wrap.userData.isNewMiri = true; (TK.clips = TK.clips || new WeakMap()).set(wrap, gl.animations[0] || null);
   faceForAnim(wrap); // v19 표정
   return wrap;
@@ -10683,6 +10699,7 @@ function openKeyring(tab) {
 }
 function krBatt() { return `<svg viewBox="0 0 24 24" width="14" height="14"><rect x="2" y="7" width="18" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4.5" y="9.5" width="11" height="5" rx="1.2" fill="currentColor"/><rect x="21" y="10" width="2" height="4" rx="1" fill="currentColor"/></svg>`; }
 function closeKeyring(quiet) {
+  try { if (TK.model) setLed(TK.model, null); } catch (e) {}
   const v = $('#kr'); if (!v || !KR.on) return; v.classList.remove('on'); KR.on = false; cancelAnimationFrame(KR.raf); WORLD_PAUSE = !!KR.wp; document.body.classList.remove('kr-open'); if (!quiet) SND.sfx('close');
   clearTimeout(KR.holdT); clearTimeout(KR.sayT);
   if (TK.dev && TK.fig) { TK.dev.remove(TK.fig); TK.fig = null; } if (KR.root && TK.dev) KR.root.remove(TK.dev); TK.dev = null; TK.model = null; TK.parts = {};
