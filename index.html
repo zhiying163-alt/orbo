@@ -369,12 +369,12 @@ h3.sec small{font:600 11.5px/1 var(--fp);color:var(--ink3)}
 /* 시작 화면 */
 #intro{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:radial-gradient(90% 70% at 50% 45%,rgba(255,250,240,.05),rgba(60,90,50,.28));transition:opacity .6s}
 #intro.out{opacity:0;pointer-events:none}
-.ibox{width:min(460px,calc(100vw - 28px));border-radius:34px;padding:26px 24px 22px;text-align:center}
-.ibox .logo{width:130px;height:130px;margin:-86px auto 4px;border-radius:40px;background:linear-gradient(160deg,#e3f6ec,#bfe9d4);display:grid;place-items:center;box-shadow:0 20px 30px -16px rgba(47,154,120,.7),inset 0 -6px 0 rgba(47,154,120,.18);overflow:hidden}
+.ibox{position:relative;width:min(392px,calc(100vw - 28px));border-radius:30px;padding:20px 22px 18px;text-align:center}
+.ibox .logo{width:100px;height:100px;margin:-66px auto 2px;border-radius:40px;background:linear-gradient(160deg,#e3f6ec,#bfe9d4);display:grid;place-items:center;box-shadow:0 20px 30px -16px rgba(47,154,120,.7),inset 0 -6px 0 rgba(47,154,120,.18);overflow:hidden}
 .ibox .logo img{width:120%;margin-top:22%}
-.ibox h1{font:44px/1 var(--fj);margin:10px 0 4px;letter-spacing:-.01em}
+.ibox h1{font:36px/1 var(--fj);margin:8px 0 4px;letter-spacing:-.01em}
 .ibox h1 span{color:var(--mintD)}
-.ibox p{margin:0 0 14px;color:var(--ink2);font-size:14.5px}
+.ibox p{margin:0 0 10px;color:var(--ink2);font-size:13.5px}
 .namebox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 4px}
 .kidg{display:flex;gap:8px;justify-content:center;margin:14px 0 0}.kidg button{flex:1;max-width:150px;padding:11px 0;border-radius:14px;border:2px solid rgba(90,70,60,.14);background:rgba(255,255,255,.7);font:700 14px/1 inherit;color:#6b5a52;cursor:pointer;transition:all .2s}.kidg button.on{border-color:var(--ink);background:#fff;color:var(--ink);box-shadow:0 6px 14px -8px rgba(60,40,30,.5)}
 .tints{display:flex;gap:10px;justify-content:center;margin:12px 0 16px}
@@ -1911,6 +1911,26 @@ body.kr-open #toasts{z-index:70}
 /* v21 시작 화면 */
 #ttl{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100000;background:#cfe6ef;transition:opacity .9s ease,transform .9s ease}
 #ttl.out{opacity:0;transform:scale(1.04);pointer-events:none}
+
+/* v21 캐릭터 고르기 (인트로 다음 첫 창) + 작아진 이름 창 */
+#intro.step1 .ibox,#intro.step2 .ksel{display:none}
+.ksel{width:min(440px,calc(100vw - 28px));border-radius:30px;padding:20px 22px 18px;text-align:center;animation:ksIn .5s cubic-bezier(.3,1.4,.5,1)}
+#intro.step2 .ibox{animation:ksIn .5s cubic-bezier(.3,1.4,.5,1)}
+@keyframes ksIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.ksel h2{font:28px/1.1 var(--fj);margin:8px 0 4px}
+.ksel p{margin:0 0 10px;color:var(--ink2);font-size:13.5px}
+.ks-stage{position:relative;height:250px;border-radius:22px;overflow:hidden;background:radial-gradient(70% 80% at 50% 78%,#fff 0,#f3f8f2 45%,#e3f1e8 100%);box-shadow:inset 0 0 0 1px rgba(90,120,100,.12)}
+.ks-stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.ks-stage canvas:active{cursor:grabbing}
+.ks-wait{position:absolute;inset:0;display:grid;place-items:center;font:700 13px/1 var(--fp);color:var(--ink3);transition:opacity .4s}
+.ks-wait.off{opacity:0;pointer-events:none}
+.ks-hint{position:absolute;right:10px;bottom:8px;font:600 11px/1 var(--fp);color:rgba(90,80,70,.55)}
+.ksel .kidg{margin:12px 0 0}.ksel .kidg button.on{border-color:var(--ink);background:#fff;color:var(--ink)}
+.ks-lbl{margin:14px 0 0;font:700 12px/1 var(--fp);color:var(--ink3)}.ks-lbl small{display:block;margin-top:4px;font-weight:600;font-size:11px;opacity:.8}
+.ksel .tints{margin:10px 0 14px}.ksel .tints button{width:38px;height:38px}
+.ks-back{position:absolute;left:14px;top:14px;padding:7px 11px;border-radius:12px;background:rgba(255,255,255,.7);font:700 12px/1 var(--fp);color:var(--ink2)}
+.ibox .nm-in input{height:44px;font-size:17px}.ibox .nm-in button{height:44px}
+@media (max-height:700px){.ks-stage{height:200px}.ksel h2{font-size:24px}}
 </style>
 <iframe id="ttl" src="title.html" title="보보 타운 시작 화면" allow="autoplay; fullscreen"></iframe>
 <div id="view"><div id="plates"></div></div>
@@ -2010,8 +2030,19 @@ body.kr-open #toasts{z-index:70}
 <div id="raidV"></div>
 <div id="toasts" aria-live="polite"></div>
 
-<div id="intro">
+<div id="intro" class="step1">
+  <div class="ksel glass" id="kidSel">
+    <small class="brand">ORBO · 오르보</small>
+    <h2 class="j">나는 어떤 친구일까요?</h2>
+    <p>마을에서 함께 다닐 내 모습을 골라요</p>
+    <div class="ks-stage"><canvas id="ksCv"></canvas><div class="ks-wait" id="ksWait">친구들을 데려오는 중이에요</div><span class="ks-hint">끌어서 돌려 보기</span></div>
+    <div class="kidg" id="iKid"><button type="button" data-g="girl">여자아이</button><button type="button" data-g="boy">남자아이</button></div>
+    <div class="ks-lbl">내 색깔 <small>가방과 단짝 보보 색이 같이 바뀌어요</small></div>
+    <div class="tints" id="iTints"></div>
+    <button class="btn wide" id="ksNext" style="width:100%">이 친구로 할게요</button>
+  </div>
   <div class="ibox glass">
+    <button type="button" class="ks-back" id="ksBack">‹ 캐릭터</button>
     <div class="logo"><img alt=""></div>
     <small class="brand">ORBO · 오르보</small>
     <h1 class="j">보보 <span>타운</span></h1>
@@ -2021,8 +2052,6 @@ body.kr-open #toasts{z-index:70}
       <div class="nm-in"><input id="iNick" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="이름이나 별명을 써 줘요"><button type="button" id="iDice" aria-label="이름 추천 받기">추천</button></div>
       <div class="nm-msg" id="iNickMsg">진짜 이름 대신 별명을 써도 좋아요 · 8글자까지</div>
       <div class="namebox" id="iNames"></div>
-      <div class="kidg" id="iKid"><button type="button" data-g="girl">여자아이</button><button type="button" data-g="boy">남자아이</button></div>
-      <div class="tints" id="iTints"></div>
     </div>
     <div class="loadbar"><i id="iLoad"></i></div>
     <div class="mut" id="iMsg" style="font-size:12px;margin-bottom:12px">마을을 불러오는 중이에요</div>
@@ -2544,7 +2573,7 @@ function tintModel(root, tint) {
   root.traverse(o => { if (!o.isMesh) return; o.material = o.material.clone(); const hsl = {}; o.material.color.getHSL(hsl); if (hsl.s > .15) o.material.color.setHSL((hsl.h + hueShift + 1) % 1, Math.min(1, hsl.s * 1.05), hsl.l); });
 }
 function charModel(kind, spr, tint, skin) {
-  if (kind === 'kid') { const g = new THREE.Group(), m = kidTemplate(skin).clone(true); tintKid(m, tint); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.add(m); g.userData.model = m; return g; }
+  if (kind === 'kid') { const g = new THREE.Group(), m = (() => { const T = kidTemplate(skin); return T.userData.skinned ? SkeletonUtils.clone(T) : T.clone(true); })(); tintKid(m, tint); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.add(m); g.userData.model = m; return g; }
   let src = kind === 'friend' ? MODELS['fr_' + spr] : (skin && skin !== 'base' ? skinModel(skin) : MODELS.miri);
   const g = new THREE.Group(); if (!src) return g;
   const m = src.userData.isNewMiri ? cloneMiri(src) : src.clone(true);
@@ -3026,6 +3055,7 @@ function rigOf(obj) {
 // 매 프레임 자세: 걸을 땐 뒤뚱뒤뚱, 서 있을 땐 숨쉬기와 꼬리 흔들기
 function animRig(c, t, walking, dt) {
   const r = c.rig; if (!r) return;
+  if (c.kind === 'kid' && c.obj && c.obj.userData.model && c.obj.userData.model.userData.kidGlb) return animKid(c, t, walking, dt);
   const d_ = Math.min(.05, dt || .016);
   c._w = (c._w || 0) + ((walking ? 1 : 0) - (c._w || 0)) * Math.min(1, d_ * 8); const w = c._w, iw = 1 - w;
   // v16 달리기: 걸음이 빨라지고 다리·팔이 크게, 몸은 앞으로 기울이고 통통 튐
@@ -3133,6 +3163,44 @@ function skinModel(id) { const sk = SKINS.find(x => x.id === id); return (sk && 
 async function loadSkins() {
   await faceKit();
   for (const sk of SKINS) { if (!sk.glb || MODELS[sk.glb]) continue; try { const g = await loadGLB(sk.glb); MODELS[sk.glb] = prepSkin(g.scene); } catch (e) { console.warn('skin', sk.id, e); } }
+}
+
+// v21 어린이 걷기·달리기: 실제 걸음처럼 — 다리를 앞으로 낼 때 발을 들고, 팔은 반대쪽 다리와 함께,
+// 몸은 두 발이 모일 때 가장 높고(걸음마다 두 번 위아래), 골반·어깨가 살짝 비틀리고, 머리는 흔들림을 줄여 앞을 봄
+function animKid(c, t, walking, dt) {
+  const r = c.rig, d_ = Math.min(.05, dt || .016);
+  c._w = (c._w || 0) + ((walking ? 1 : 0) - (c._w || 0)) * Math.min(1, d_ * 7); const w = c._w, iw = 1 - w;
+  c._rn = (c._rn || 0) + ((walking && c.running ? 1 : 0) - (c._rn || 0)) * Math.min(1, d_ * 5); const rn = c._rn;
+  if (c.sitting) { animSit(c, t); return; }
+  c._gp = (c._gp ?? c.ph) + d_ * Math.PI * 2 * (1.55 + .95 * rn) * Math.max(.15, w);
+  const ph = c._gp, s = Math.sin(ph), co = Math.cos(ph);
+  // 다리: 엉덩이 굽힘 + 앞으로 내는 다리만 살짝 들어 올림(무릎 굽힘 대신)
+  const la = (.46 + .42 * rn) * w, lift = (.022 + .045 * rn) * w;
+  if (r.legL) { const p0L = r.legL.userData.p0, p0R = r.legR.userData.p0;
+    r.legL.rotation.x = s * la + (rn * .12 * w); r.legR.rotation.x = -s * la + (rn * .12 * w);
+    r.legL.position.y = p0L.y + Math.max(0, -co) * lift; r.legR.position.y = p0R.y + Math.max(0, co) * lift;
+    r.legL.rotation.z = r.legR.rotation.z = 0; }
+  // 몸: 두 번 출렁, 디딘 다리 쪽으로 무게 이동, 골반 비틀기, 달리면 앞으로 기울고 공중에 뜨는 순간
+  if (r.body) { const p0 = r.body.userData.p0 || new THREE.Vector3();
+    const bob = walking ? (Math.abs(co) * (.012 + .03 * rn) + (rn > .3 ? Math.pow(Math.abs(co), 3) * .02 * rn : 0)) * w : 0;
+    r.body.position.y = p0.y + bob + iw * Math.sin(t * 2.1 + c.ph) * .003;
+    r.body.rotation.x = (.04 + .2 * rn) * w + iw * Math.sin(t * 2.1 + c.ph) * .008;
+    r.body.rotation.y = s * (.09 + .05 * rn) * w;
+    r.body.rotation.z = -s * .035 * w * (1 - rn * .5) + iw * Math.sin(t * .45 + c.ph) * .018; }
+  // 팔: 반대쪽 다리와 함께, 앞으로 조금 더 크게. 달리면 팔꿈치 대신 더 크게 앞뒤로 + 살짝 벌림
+  if (r.armL) { const aa = (.32 + .55 * rn) * w, fwd = -.06 * w - .22 * rn;
+    r.armL.rotation.x = -s * aa + fwd - Math.max(0, -s) * .08 * w; r.armR.rotation.x = s * aa + fwd - Math.max(0, s) * .08 * w;
+    const idle = iw * Math.sin(t * 1.7 + c.ph) * .035 + (c._cheer || 0);
+    r.armL.rotation.z = (r.armL.userData.r0 ? r.armL.userData.r0.z : 0) - idle - .05 * rn; r.armR.rotation.z = (r.armR.userData.r0 ? r.armR.userData.r0.z : 0) + idle + .05 * rn;
+    r.armL.rotation.y = r.armR.rotation.y = 0; }
+  // 머리: 몸 흔들림을 거꾸로 받아 시선 유지
+  if (r.head) { const bx = r.body ? r.body.rotation : {x: 0, y: 0, z: 0};
+    r.head.rotation.x = -bx.x * .7 + co * .025 * w + iw * Math.sin(t * 1.5 + c.ph) * .03;
+    r.head.rotation.y = -bx.y * .75 + iw * Math.sin(t * .37 + c.ph) * .12;
+    r.head.rotation.z = -bx.z * .8 + iw * Math.sin(t * .9 + c.ph) * .03;
+    r.head.position.y = r.head.userData.p0.y; }
+  if (r.charm) { r.charm.rotation.x = Math.sin(ph * 2 + .6) * (.3 + .2 * rn) * w + Math.sin(t * 1.3) * .06; r.charm.rotation.z = Math.cos(ph) * .22 * w; }
+  if (c._wave > 0 && r.armR) { c._wave -= dt; const k = Math.min(1, c._wave * 3, (1.6 - c._wave) * 4); r.armR.rotation.z = r.armR.rotation.z * (1 - k) + (2.3 + Math.sin(t * 13) * .3) * k; r.armR.rotation.x *= 1 - k; }
 }
 
 
@@ -3509,11 +3577,31 @@ function buildKidGlb(scene) {
   const mk = (p, name) => { const m = new THREE.Mesh(p.g, mat(p.m, p.n)); m.name = name || p.n; m.castShadow = true; m.receiveShadow = true; return m; };
   const by = re => parts.filter(p => re.test(p.n)), used = new Set(), take = re => by(re).filter(p => !used.has(p) && used.add(p));
   const root = new THREE.Group(); root.name = 'kid_root'; const body = new THREE.Group(); body.name = 'mr_body'; root.add(body);
-  // 다리 (엉덩이 축: 다리 윗끝)
+  // v21 뼈대: 엉덩이·어깨에 뼈를 두고 후드티 소매와 반바지를 피부처럼 붙여(스키닝) 팔·다리가 옷째로 움직이게
+  const bindB = new THREE.Bone(); bindB.name = 'kid_bind'; body.add(bindB); const BONE = {}, PIV = {};
   for (const sd of ['L', 'R']) { const ps = take(new RegExp(`^(Leg|Sock|Shoe)_${sd}$`)); if (!ps.length) continue; const ms = ps.map(p => mk(p)); const b = _bb(ms);
-    const leg = ps.find(p => /^Leg/.test(p.n)), lb = leg ? (leg.g.computeBoundingBox(), leg.g.boundingBox) : b; body.add(_pivot('mr_leg' + sd, ms, new THREE.Vector3((lb.min.x + lb.max.x) / 2, lb.max.y - (lb.max.y - lb.min.y) * .1, (lb.min.z + lb.max.z) / 2))); }
-  // 손 (손목 축): 소매가 몸통과 한 덩어리라 손만 살짝 흔듦
-  for (const sd of ['L', 'R']) { const ps = take(new RegExp(`^Hand_${sd}$`)); if (!ps.length) continue; const ms = ps.map(p => mk(p)); const b = _bb(ms); body.add(_pivot('mr_arm' + sd, ms, new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + (b.max.y - b.min.y) * .35, (b.min.z + b.max.z) / 2))); }
+    const leg = ps.find(p => /^Leg/.test(p.n)), lb = leg ? (leg.g.computeBoundingBox(), leg.g.boundingBox) : b;
+    const P = new THREE.Vector3((lb.min.x + lb.max.x) / 2, lb.max.y + (lb.max.y - lb.min.y) * .35, (lb.min.z + lb.max.z) / 2);
+    const bn = new THREE.Bone(); bn.name = 'mr_leg' + sd; bn.position.copy(P); bindB.add(bn); ms.forEach(m => { m.geometry.translate(-P.x, -P.y, -P.z); bn.add(m); }); BONE['leg' + sd] = bn; PIV['leg' + sd] = P; }
+  const hoodP = parts.filter(p => /^Hoodie/.test(p.n) && !used.has(p)); const hb2 = new THREE.Box3(); hoodP.forEach(p => { p.g.computeBoundingBox(); hb2.union(p.g.boundingBox); });
+  for (const sd of ['L', 'R']) { const ps = take(new RegExp(`^Hand_${sd}$`)); if (!ps.length) continue; const ms = ps.map(p => mk(p)); const b = _bb(ms), hc = b.getCenter(new THREE.Vector3());
+    // 어깨: 손 쪽 x의 약 45%, 후드티 위에서 22% 아래
+    const P = new THREE.Vector3(hc.x * .46, hb2.max.y - (hb2.max.y - hb2.min.y) * .24, hc.z * .5);
+    const bn = new THREE.Bone(); bn.name = 'mr_arm' + sd; bn.position.copy(P); bindB.add(bn); ms.forEach(m => { m.geometry.translate(-P.x, -P.y, -P.z); bn.add(m); }); BONE['arm' + sd] = bn; PIV['arm' + sd] = P; }
+  if (BONE.armL && BONE.armR && BONE.legL && BONE.legR) {
+    const bones = [bindB, BONE.armL, BONE.armR, BONE.legL, BONE.legR], skel = new THREE.Skeleton(bones);
+    const sm = (x0, x1, x) => { const t = Math.min(1, Math.max(0, (x - x0) / (x1 - x0))); return t * t * (3 - 2 * t); };
+    const shorts = parts.filter(p => /^Shorts$/.test(p.n) && !used.has(p)); const sb = new THREE.Box3(); shorts.forEach(p => { p.g.computeBoundingBox(); sb.union(p.g.boundingBox); });
+    const skinned = [];
+    for (const p of [...hoodP, ...shorts]) { used.add(p); const g = p.g, P = g.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), isH = /^Hoodie/.test(p.n);
+      for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i); let a = 0, wgt = 0;
+        if (isH) { const sd = Math.sign(x) === Math.sign(PIV.armL.x) ? 'L' : 'R', J = PIV['arm' + sd], ax = Math.abs(J.x); wgt = sm(ax - .035, ax + .03, Math.abs(x)) * sm(J.y + .09, J.y + .03, y) ; a = sd === 'L' ? 1 : 2; }
+        else { const sd = Math.sign(x) === Math.sign(PIV.legL.x) ? 'L' : 'R'; wgt = sm(.004, .03, Math.abs(x)) * Math.min(1, sm(sb.max.y - .015, sb.min.y + .01, y) * 1.15); a = sd === 'L' ? 3 : 4; }
+        si[i * 4] = a; si[i * 4 + 1] = 0; sw[i * 4] = wgt; sw[i * 4 + 1] = 1 - wgt; }
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+      const m = new THREE.SkinnedMesh(g, mat(p.m, p.n)); m.name = p.n; m.castShadow = true; m.receiveShadow = true; body.add(m); skinned.push(m); }
+    root.updateMatrixWorld(true); skel.calculateInverses(); skinned.forEach(m => m.bind(skel, m.matrixWorld)); // 뼈 위치가 정해진 뒤에 역행렬 계산
+  }
   // 키링 (가방 옆에 대롱대롱)
   { const ps = take(/KeyRing|Charm/); if (ps.length) { const ms = ps.map(p => mk(p)); const kr = ps.filter(p => /KeyRing/.test(p.n)).map(p => p.g.boundingBox || (p.g.computeBoundingBox(), p.g.boundingBox)); const b = _bb(ms); const top = kr.length ? kr.reduce((a, c) => a.union(c), new THREE.Box3()) : b; body.add(_pivot('mr_charm', ms, new THREE.Vector3((top.min.x + top.max.x) / 2, top.max.y, (top.min.z + top.max.z) / 2))); } }
   // 머리 (목 축) + 눈 (깜빡임)
@@ -3524,7 +3612,7 @@ function buildKidGlb(scene) {
       else { const m = mk(p); m.geometry.translate(-neck.x, -neck.y, -neck.z); head.add(m); } }); }
   // 나머지 (후드티·반바지·가방…) 는 몸통에
   parts.filter(p => !used.has(p)).forEach(p => body.add(mk(p)));
-  const wrap = new THREE.Group(); wrap.add(root); wrap.userData.isKid = true; wrap.userData.kidGlb = true; return wrap;
+  const wrap = new THREE.Group(); wrap.add(root); wrap.userData.isKid = true; wrap.userData.kidGlb = true; wrap.userData.skinned = true; return wrap;
 }
 async function kidGlbLoad() {
   await Promise.all(['boy', 'girl'].map(g => loadGLB('kid_' + g).then(gl => { KID_GLB[g] = buildKidGlb(gl.scene); }).catch(e => console.warn('kid model', g, e))));
@@ -10718,6 +10806,72 @@ function ttlClose() {
   setTimeout(() => { f.remove(); TTL.el = null; const i = $('#iNick'); if (i && !$('#intro').classList.contains('out')) try { i.focus({preventScroll: true}); } catch (e) {} }, 900);
 }
 
+// ---------- v21 캐릭터 고르기: 인트로 다음 첫 창 ----------
+// 여자아이·남자아이를 3D로 나란히 세워 보여 주고, 고른 친구가 앞으로 나와 손을 흔듦. 끌면 돌려 볼 수 있음.
+// 색깔(가방·단짝 보보)을 바꾸면 바로 가방에 칠해짐. "이 친구로 할게요" → 이름 창.
+const KS = {on: false, R: null, kids: {}, sel: 'girl', tint: 'mint', yaw: 0, drag: null, raf: 0, onPick: null};
+function ksInit(kg, tint, onPick) {
+  KS.sel = kg || 'girl'; KS.tint = tint || 'mint'; KS.onPick = onPick;
+  const intro = $('#intro'); if (!intro) return;
+  $('#ksNext').onclick = () => { intro.classList.remove('step1'); intro.classList.add('step2'); SND.sfx('pop'); setTimeout(() => { const i = $('#iNick'); if (i && !IS_MOBILE) i.focus(); }, 300); };
+  $('#ksBack').onclick = () => { intro.classList.remove('step2'); intro.classList.add('step1'); SND.sfx('tap'); ksResize(); };
+  try { ksStart(); } catch (e) { console.warn('kidsel', e); $('#ksWait').textContent = ''; }
+}
+function ksSet(g, tint, wave) {
+  const ch = g !== KS.sel; KS.sel = g; if (tint && tint !== KS.tint) { KS.tint = tint; ksBuild(); }
+  if (ch || wave) { const k = KS.kids[g]; if (k) { k._wave = 1.6; k.jt = 0; } KS.yaw = 0; }
+}
+function ksStart() {
+  const cv = $('#ksCv'); const R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
+  R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.08;
+  R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; KS.R = R;
+  const S3 = new THREE.Scene(); KS.S = S3;
+  S3.add(new THREE.HemisphereLight('#fffaf3', '#d8cdbf', 1.55));
+  const key = new THREE.DirectionalLight('#fff4e6', 2.3); key.position.set(-1.4, 3.2, 2.6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, {left: -1.2, right: 1.2, top: 1.2, bottom: -1.2, near: .5, far: 8}); key.shadow.radius = 6; key.shadow.bias = -.0005; S3.add(key);
+  const rim = new THREE.DirectionalLight('#e4f6ee', 1.1); rim.position.set(2, 1.6, -2.2); S3.add(rim);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 48), new THREE.ShadowMaterial({color: '#4b3a2e', opacity: .16})); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S3.add(floor);
+  // 고른 친구 발밑 동그란 빛
+  const cvg = document.createElement('canvas'); cvg.width = cvg.height = 128; const x = cvg.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  KS.spot = new THREE.Mesh(new THREE.CircleGeometry(.42, 40), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(cvg), transparent: true, depthWrite: false, opacity: .85})); KS.spot.rotation.x = -Math.PI / 2; KS.spot.position.y = .003; S3.add(KS.spot);
+  KS.cam = new THREE.PerspectiveCamera(26, 1, .05, 30);
+  const P = new THREE.Vector2(), ray = new THREE.Raycaster();
+  cv.addEventListener('pointerdown', e => { KS.drag = {x: e.clientX, y: e.clientY, yaw: KS.yaw, moved: false}; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!KS.drag) return; const dx = e.clientX - KS.drag.x; if (Math.abs(dx) > 4) KS.drag.moved = true; KS.yaw = KS.drag.yaw + dx * .012; });
+  cv.addEventListener('pointerup', e => { const d = KS.drag; KS.drag = null; if (d && !d.moved) { const r = cv.getBoundingClientRect(); P.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(P, KS.cam);
+    for (const g of ['girl', 'boy']) { const k = KS.kids[g]; if (k && ray.intersectObject(k.obj, true).length) { if (KS.onPick) KS.onPick(g); ksSet(g, null, true); SND.sfx('pop'); break; } } } });
+  addEventListener('resize', ksResize); KS.on = true; KS.t = 0; let last = performance.now();
+  const loop = now => { if (!KS.on) return; const dt = Math.min(.05, (now - last) / 1000); last = now; KS.t += dt; ksFrame(dt); KS.raf = requestAnimationFrame(loop); };
+  KS.raf = requestAnimationFrame(loop); ksResize();
+}
+function ksResize() { if (!KS.R) return; const cv = KS.R.domElement, w = cv.clientWidth || 400, h = cv.clientHeight || 250; KS.R.setSize(w, h, false); KS.cam.aspect = w / h; KS.cam.updateProjectionMatrix(); }
+function ksBuild() {
+  if (typeof KID_GLB === 'undefined' || !KID_GLB.girl || !KID_GLB.boy) return false;
+  for (const g of ['girl', 'boy']) { const old = KS.kids[g]; if (old) KS.S.remove(old.obj);
+    const T = kidTemplate(g), m = T.userData.skinned ? SkeletonUtils.clone(T) : T.clone(true); tintKid(m, KS.tint); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const obj = new THREE.Group(); obj.add(m); obj.userData.model = m; KS.S.add(obj);
+    const k = {kind: 'kid', obj, rig: rigOf(m), ph: g === 'girl' ? 0 : 1.7, jt: 9, x: g === 'girl' ? -.36 : .36, cur: old ? old.cur : null, blink: 1 + Math.random() * 2};
+    if (old) { k.obj.position.copy(old.obj.position); k.obj.rotation.y = old.obj.rotation.y; k.obj.scale.copy(old.obj.scale); }
+    KS.kids[g] = k; }
+  $('#ksWait').classList.add('off'); return true;
+}
+function ksFrame(dt) {
+  if (!KS.kids.girl && !ksBuild()) { KS.R.render(KS.S, KS.cam); return; }
+  const t = KS.t;
+  for (const g of ['girl', 'boy']) { const k = KS.kids[g], on = g === KS.sel, o = k.obj;
+    // 고른 친구는 가운데 앞으로, 다른 친구는 옆에서 바라봄
+    const tx = on ? 0 : (g === 'girl' ? -.52 : .52), tz = on ? .12 : -.28, ts = on ? 1.12 : .9;
+    o.position.x += (tx - o.position.x) * Math.min(1, dt * 5); o.position.z += (tz - o.position.z) * Math.min(1, dt * 5);
+    const s = o.scale.x + (ts - o.scale.x) * Math.min(1, dt * 5); o.scale.setScalar(s);
+    k.jt += dt; o.position.y = k.jt < .5 ? Math.sin(k.jt / .5 * Math.PI) * .07 : 0;
+    const ty = on ? KS.yaw + Math.sin(t * .5) * .12 * (KS.drag ? 0 : 1) : (g === 'girl' ? .55 : -.55);
+    o.rotation.y += (ty - o.rotation.y) * Math.min(1, dt * (KS.drag && on ? 14 : 4));
+    k.running = window.__ksWalk === 2; try { animKid(k, t, !!window.__ksWalk && on, dt); } catch (e) {}
+    k.blink -= dt; if (k.blink < 0) { k.blink = 2 + Math.random() * 3; try { rigBlink(k); } catch (e) {} } }
+  KS.spot.position.x += (0 - KS.spot.position.x) * .2; KS.spot.position.z = .12; KS.spot.material.color.set((typeof tintOf === 'function' && tintOf(KS.tint).c) || '#bfeedd');
+  KS.cam.position.set(0, .62, 3.05); KS.cam.lookAt(0, .44, 0); KS.R.render(KS.S, KS.cam);
+}
+function ksStop() { KS.on = false; cancelAnimationFrame(KS.raf); removeEventListener('resize', ksResize); try { KS.R.dispose(); KS.R.forceContextLoss(); } catch (e) {} KS.R = null; KS.kids = {}; }
+
 // ---------- 시작 ----------
 function fillIcons() {
   $('#rQuest').insertAdjacentHTML('afterbegin', ic('list')); $('#rQuest').style.color = '#f0a733';
@@ -10760,20 +10914,21 @@ function intro(ready) {
   const mk = () => { const a = pick(NICK_A), b = pick(NICK_B); return (a + b).slice(0, 8); };
   const sugg = () => { const set = new Set(); while (set.size < 3) set.add(mk()); box.innerHTML = '<span class="nm-sug">추천</span>' + [...set].map(n => `<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join(''); box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { inp.value = b.dataset.n; check(); SND.sfx('tap'); }); };
   let nick = S.nick || '', tint = S.tint, kg = S.kidG || 'girl';
-  $$('#iKid button').forEach(b => { b.classList.toggle('on', b.dataset.g === kg); b.onclick = () => { kg = b.dataset.g; $$('#iKid button').forEach(x => x.classList.toggle('on', x === b)); SND.sfx('pop'); }; });
+  $$('#iKid button').forEach(b => { b.classList.toggle('on', b.dataset.g === kg); b.onclick = () => { kg = b.dataset.g; $$('#iKid button').forEach(x => x.classList.toggle('on', x === b)); SND.sfx('pop'); ksSet(kg, tint, true); }; });
+  ksInit(kg, tint, g => { kg = g; $$('#iKid button').forEach(x => x.classList.toggle('on', x.dataset.g === g)); });
   inp.value = nick; sugg();
   const check = () => { const r = cleanNick(inp.value); msg.classList.toggle('err', !!r.err && inp.value.trim() !== ''); msg.textContent = r.err && inp.value.trim() ? r.err : '진짜 이름 대신 별명을 써도 좋아요 · 8글자까지'; nick = r.nick || ''; $('#iGo').classList.toggle('need', !nick); return !!r.nick; };
   inp.addEventListener('input', check); $('#iDice').onclick = () => { sugg(); SND.sfx('pop'); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!$('#iGo').disabled) $('#iGo').click(); } });
   check();
   $('#iTints').innerHTML = TINTS.map(t => `<button style="background:${t.c}" data-t="${t.id}" class="${t.id === tint ? 'on' : ''}" aria-label="${t.id}"></button>`).join('');
-  $$('#iTints button').forEach(b => b.onclick = () => { $$('#iTints button').forEach(x => x.classList.remove('on')); b.classList.add('on'); tint = b.dataset.t; $('#intro .logo img').src = miriImg(tint); });
+  $$('#iTints button').forEach(b => b.onclick = () => { $$('#iTints button').forEach(x => x.classList.remove('on')); b.classList.add('on'); tint = b.dataset.t; $('#intro .logo img').src = miriImg(tint); ksSet(kg, tint); SND.sfx('tap'); });
   $('#intro .logo img').src = miriImg(tint);
   $('#iGo').onclick = () => {
     if (!check()) { msg.classList.add('err'); msg.textContent = inp.value.trim() ? msg.textContent : '마을에서 쓸 이름을 먼저 써 줘요'; inp.focus(); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); SND.sfx('close'); return; }
     S.nick = nick; S.tint = tint; S.kidG = kg; save(); renderHUD(); ME.tint = tint; ME.skin = kg; ME.label = nick; ME.look(); SND.kick();
     presenceSet({nick, tint, kg});
-    $('#intro').classList.add('out'); setTimeout(() => $('#intro').remove(), 700);
+    $('#intro').classList.add('out'); setTimeout(() => { ksStop(); $('#intro').remove(); }, 700);
     focusOn(TOWN.P0[0] - .4, TOWN.P0[1] - 2.4, innerWidth < 760 ? 13.5 : 11.5); CAMS.tTheta = THREE.MathUtils.degToRad(34); CAMS.tPhi = .64; followMe = true;
     setTimeout(() => { ME._wave = 1.6; ME.say(`안녕! 나는 ${nick}. 오늘도 보보랑 마을 한 바퀴!`, 4200); }, 1200);
     if (!S.tut) setTimeout(() => tutStart(), 1900);
