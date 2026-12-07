@@ -376,6 +376,7 @@ h3.sec small{font:600 11.5px/1 var(--fp);color:var(--ink3)}
 .ibox h1 span{color:var(--mintD)}
 .ibox p{margin:0 0 14px;color:var(--ink2);font-size:14.5px}
 .namebox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 4px}
+.kidg{display:flex;gap:8px;justify-content:center;margin:14px 0 0}.kidg button{flex:1;max-width:150px;padding:11px 0;border-radius:14px;border:2px solid rgba(90,70,60,.14);background:rgba(255,255,255,.7);font:700 14px/1 inherit;color:#6b5a52;cursor:pointer;transition:all .2s}.kidg button.on{border-color:var(--ink);background:#fff;color:var(--ink);box-shadow:0 6px 14px -8px rgba(60,40,30,.5)}
 .tints{display:flex;gap:10px;justify-content:center;margin:12px 0 16px}
 .tints button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
 .tints button.on{border-color:var(--ink)}
@@ -2020,6 +2021,7 @@ body.kr-open #toasts{z-index:70}
       <div class="nm-in"><input id="iNick" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="이름이나 별명을 써 줘요"><button type="button" id="iDice" aria-label="이름 추천 받기">추천</button></div>
       <div class="nm-msg" id="iNickMsg">진짜 이름 대신 별명을 써도 좋아요 · 8글자까지</div>
       <div class="namebox" id="iNames"></div>
+      <div class="kidg" id="iKid"><button type="button" data-g="girl">여자아이</button><button type="button" data-g="boy">남자아이</button></div>
       <div class="tints" id="iTints"></div>
     </div>
     <div class="loadbar"><i id="iLoad"></i></div>
@@ -2446,6 +2448,7 @@ async function init3D(onProgress = () => {}) {
   clouds3();
   const [mg, dg, ...fr] = await Promise.all([loadGLB('miri'), loadGLB('decor'), ...FRIENDS.map(f => loadGLB('fr_' + f.spr).catch(() => null))]);
   await faceKit(); // v19 표정 키트를 먼저 (보보 모델에 붙임)
+  try { await kidGlbLoad(); } catch (e) { console.warn('kid', e); } // v20 남자아이·여자아이 모델
   MODELS.miri = prepMiri(mg.scene);
   // 분수 위 보보 동상 → 새 보보
   if (GROUPS3.fountain) { const olds = []; GROUPS3.fountain.traverse(o => { if (o.isMesh && /^(Miri cream to mint gradient|Cocoa\.001|Apricot silicone\.001)$/.test(o.material && o.material.name)) olds.push(o); }); swapMiriInto(GROUPS3.fountain, olds, {yaw: THREE.MathUtils.degToRad(34), still: true}); } MODELS.decor = dg.scene; FRIENDS.forEach((f, i) => { if (fr[i]) MODELS['fr_' + f.spr] = fr[i].scene; });
@@ -2541,7 +2544,7 @@ function tintModel(root, tint) {
   root.traverse(o => { if (!o.isMesh) return; o.material = o.material.clone(); const hsl = {}; o.material.color.getHSL(hsl); if (hsl.s > .15) o.material.color.setHSL((hsl.h + hueShift + 1) % 1, Math.min(1, hsl.s * 1.05), hsl.l); });
 }
 function charModel(kind, spr, tint, skin) {
-  if (kind === 'kid') { const g = new THREE.Group(), m = kidTemplate().clone(true); tintKid(m, tint); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.add(m); g.userData.model = m; return g; }
+  if (kind === 'kid') { const g = new THREE.Group(), m = kidTemplate(skin).clone(true); tintKid(m, tint); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.add(m); g.userData.model = m; return g; }
   let src = kind === 'friend' ? MODELS['fr_' + spr] : (skin && skin !== 'base' ? skinModel(skin) : MODELS.miri);
   const g = new THREE.Group(); if (!src) return g;
   const m = src.userData.isNewMiri ? cloneMiri(src) : src.clone(true);
@@ -3467,13 +3470,66 @@ function makeKid(tint) {
 function tintKid(root, tint) {
   if (!tint || tint === 'mint') return;
   const c = new THREE.Color(tintOf(tint).c).convertSRGBToLinear(), cd = c.clone().multiplyScalar(.85);
-  root.traverse(o => { if (!o.isMesh) return; const k = o.material === _kidMatRef.bag ? c : o.material === _kidMatRef.bagD ? cd : null; if (k) { o.material = o.material.clone(); o.material.color.copy(k); } });
+  root.traverse(o => { if (!o.isMesh) return; const k = o.material === _kidMatRef.bag || o.material.userData.kidBag ? c : o.material === _kidMatRef.bagD ? cd : null; if (k) { o.material = o.material.clone(); o.material.color.copy(k); } });
 }
 const _kidMatRef = {};
-function kidTemplate() {
+function kidTemplate(g) {
+  if (KID_GLB[kidGender(g)]) return KID_GLB[kidGender(g)]; // v20 팀 모델이 있으면 그걸로
   if (!MODELS.kid) { MODELS.kid = makeKid(); MODELS.kid.traverse(o => { if (o.isMesh && o.material) { const C = KID_COL; for (const k of ['bag', 'bagD']) { const t = new THREE.Color(C[k]).convertSRGBToLinear(); if (o.material.color && o.material.color.equals(t) && !_kidMatRef[k]) _kidMatRef[k] = o.material; } } }); }
   return MODELS.kid;
 }
+
+// ---------- v20: 팀이 만든 어린이 모델 (남자아이 · 여자아이) ----------
+// 뼈대가 없는 조각 모델이라, 이름으로 다리·손·머리·눈·키링을 나눠 축(피벗)을 달아 기존 걷기·깜빡임을 그대로 씀
+const KID_GLB = {};
+// 보보 팔레트에 맞춘 색 (점토 파스텔: 민트·살구·크림·코코아). 원본 세이지는 탁해서 보보 민트로
+const KID_BOBO_COL = {Clay_Sage: '#72cfa9', Clay_Coral: '#ff9f7e', Clay_Cream: '#fff0e2', 머리카락: '#7c5242', 모자: '#fff3e6', 귀: '#ffe2d2', 입안: '#ff8f80', 눈: '#3b2a22'};
+function _kdeq(g) { // 압축(정수) 좌표를 실수로 풀어야 크기·위치를 바꿀 수 있음
+  const out = new THREE.BufferGeometry();
+  for (const k of ['position', 'normal', 'uv']) { const a = g.attributes[k]; if (!a) continue; const n = a.itemSize, f = new Float32Array(a.count * n);
+    for (let i = 0; i < a.count; i++) { f[i * n] = a.getX(i); if (n > 1) f[i * n + 1] = a.getY(i); if (n > 2) f[i * n + 2] = a.getZ(i); }
+    out.setAttribute(k, new THREE.BufferAttribute(f, n)); }
+  if (g.index) out.setIndex(new THREE.BufferAttribute(new Uint32Array(g.index.array), 1)); return out;
+}
+function buildKidGlb(scene) {
+  scene.updateMatrixWorld(true); const parts = [];
+  scene.traverse(o => { if (!o.isMesh) return; const g = _kdeq(o.geometry); g.applyMatrix4(o.matrixWorld); parts.push({n: o.name, g, m: o.material}); });
+  // 크기: 발바닥 0, 키 KID_H, 몸통 가운데 x·z = 0
+  const bb = new THREE.Box3(); parts.forEach(p => { p.g.computeBoundingBox(); bb.union(p.g.boundingBox); });
+  const hood = parts.find(p => /^Hoodie$/.test(p.n)) || parts[0]; const hb = hood.g.boundingBox, k = KID_H / (bb.max.y - bb.min.y), cx = (hb.min.x + hb.max.x) / 2, cz = (hb.min.z + hb.max.z) / 2;
+  parts.forEach(p => { p.g.translate(-cx, -bb.min.y, -cz); p.g.scale(k, k, k); if (!p.g.attributes.normal) p.g.computeVertexNormals(); });
+  // 재질: 점토 느낌으로 (원본 Clay 재질은 금속 1·거칠기 0이라 크롬처럼 보여서 바꿈)
+  const MC = new Map();
+  const mat = (m, n) => { const key = m.uuid + (/Backpack|Strap/.test(n) ? '|bag' : ''); if (MC.has(key)) return MC.get(key);
+    const metal = /Metal/i.test(m.name) || /KeyRing/.test(n), eye = /눈/.test(m.name || n);
+    const col = KID_BOBO_COL[m.name] ? new THREE.Color(KID_BOBO_COL[m.name]) : m.color.clone(); if (!KID_BOBO_COL[m.name] && !m.map && !metal && !eye) { const h = {}; col.getHSL(h); col.setHSL(h.h, Math.min(1, h.s * 1.12), Math.max(h.l, .2)); }
+    const nm = new THREE.MeshPhysicalMaterial({color: col, map: m.map || null, roughness: metal ? .28 : eye ? .2 : .62, metalness: metal ? .85 : 0, sheen: metal || eye ? 0 : .42, sheenRoughness: .7, sheenColor: new THREE.Color('#fff7ee'), clearcoat: eye ? 1 : .06, clearcoatRoughness: eye ? .08 : .5, envMapIntensity: metal ? .9 : .5});
+    if (nm.map) { nm.map.colorSpace = THREE.SRGBColorSpace; nm.map.anisotropy = 4; }
+    if (/Backpack|Strap/.test(n)) nm.userData.kidBag = true; MC.set(key, nm); return nm; };
+  const mk = (p, name) => { const m = new THREE.Mesh(p.g, mat(p.m, p.n)); m.name = name || p.n; m.castShadow = true; m.receiveShadow = true; return m; };
+  const by = re => parts.filter(p => re.test(p.n)), used = new Set(), take = re => by(re).filter(p => !used.has(p) && used.add(p));
+  const root = new THREE.Group(); root.name = 'kid_root'; const body = new THREE.Group(); body.name = 'mr_body'; root.add(body);
+  // 다리 (엉덩이 축: 다리 윗끝)
+  for (const sd of ['L', 'R']) { const ps = take(new RegExp(`^(Leg|Sock|Shoe)_${sd}$`)); if (!ps.length) continue; const ms = ps.map(p => mk(p)); const b = _bb(ms);
+    const leg = ps.find(p => /^Leg/.test(p.n)), lb = leg ? (leg.g.computeBoundingBox(), leg.g.boundingBox) : b; body.add(_pivot('mr_leg' + sd, ms, new THREE.Vector3((lb.min.x + lb.max.x) / 2, lb.max.y - (lb.max.y - lb.min.y) * .1, (lb.min.z + lb.max.z) / 2))); }
+  // 손 (손목 축): 소매가 몸통과 한 덩어리라 손만 살짝 흔듦
+  for (const sd of ['L', 'R']) { const ps = take(new RegExp(`^Hand_${sd}$`)); if (!ps.length) continue; const ms = ps.map(p => mk(p)); const b = _bb(ms); body.add(_pivot('mr_arm' + sd, ms, new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + (b.max.y - b.min.y) * .35, (b.min.z + b.max.z) / 2))); }
+  // 키링 (가방 옆에 대롱대롱)
+  { const ps = take(/KeyRing|Charm/); if (ps.length) { const ms = ps.map(p => mk(p)); const kr = ps.filter(p => /KeyRing/.test(p.n)).map(p => p.g.boundingBox || (p.g.computeBoundingBox(), p.g.boundingBox)); const b = _bb(ms); const top = kr.length ? kr.reduce((a, c) => a.union(c), new THREE.Box3()) : b; body.add(_pivot('mr_charm', ms, new THREE.Vector3((top.min.x + top.max.x) / 2, top.max.y, (top.min.z + top.max.z) / 2))); } }
+  // 머리 (목 축) + 눈 (깜빡임)
+  const hp = by(/머리카락|눈|귀|입안|얼굴|모자/).filter(p => !used.has(p));
+  if (hp.length) { const face = hp.find(p => /얼굴/.test(p.n)) || hp[0]; face.g.computeBoundingBox(); const fb = face.g.boundingBox; const neck = new THREE.Vector3((fb.min.x + fb.max.x) / 2, fb.min.y + (fb.max.y - fb.min.y) * .08, (fb.min.z + fb.max.z) / 2);
+    const head = new THREE.Group(); head.name = 'mr_head'; head.position.copy(neck); body.add(head);
+    hp.forEach(p => { used.add(p); if (/눈/.test(p.n)) { const [L, R] = _splitX(p.g); [['L', L], ['R', R]].forEach(([sd, g]) => { if (!g.index || !g.index.count) return; g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()); const e = _pivot('mr_eye' + sd, [mk({g, m: p.m, n: p.n}, 'kid_eye')], c); e.position.sub(neck); head.add(e); }); }
+      else { const m = mk(p); m.geometry.translate(-neck.x, -neck.y, -neck.z); head.add(m); } }); }
+  // 나머지 (후드티·반바지·가방…) 는 몸통에
+  parts.filter(p => !used.has(p)).forEach(p => body.add(mk(p)));
+  const wrap = new THREE.Group(); wrap.add(root); wrap.userData.isKid = true; wrap.userData.kidGlb = true; return wrap;
+}
+async function kidGlbLoad() {
+  await Promise.all(['boy', 'girl'].map(g => loadGLB('kid_' + g).then(gl => { KID_GLB[g] = buildKidGlb(gl.scene); }).catch(e => console.warn('kid model', g, e))));
+}
+const kidGender = g => (g === 'girl' ? 'girl' : 'boy');
 
 // ---------- 화면 고정 UI ----------
 function renderHUD() {
@@ -4861,7 +4917,7 @@ function pkBindCam() {
 // ---------- 사람 ----------
 function pkMember(o) {
   const m = Object.assign({pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, st: 100, g: 120, lp: 0, onGround: true, intake: [], help: 0, bubbleT: 0}, o);
-  m.obj = charModel(o.bot ? 'friend' : 'kid', o.spr || '', o.tint || 'mint'); m.obj.scale.setScalar(o.bot ? 1.05 : 1); PS.add(m.obj);
+  m.obj = charModel(o.bot ? 'friend' : 'kid', o.spr || '', o.tint || 'mint', o.bot ? undefined : (o.kg || (o.me ? S.kidG : null) || 'girl')); m.obj.scale.setScalar(o.bot ? 1.05 : 1); PS.add(m.obj);
   m.obj.traverse(x => { if (x.isMesh) x.castShadow = true; });
   m.el = h('div', 'pk-tag' + (o.me ? ' me' : ''), `<span class="nm"><i style="background:${o.bot ? '#f6a37f' : tintOf(o.tint).c}"></i>${esc(o.nick)}</span><span class="bb"></span>`); $('#pkTags').appendChild(m.el);
   return m;
@@ -6756,7 +6812,7 @@ async function lightUpNet() {
       ROOM.onPeers(ch => syncPeers(ch.peers));
       ROOM.on('raid', onRaidMsg); ROOM.on('peak', onPeakMsg); ROOM.on('srv', onSrvMsg);
       ROOM.on('emo', msg => { const c = PEER_CH.get(msg.peer); const e = msg.data && msg.data.e; if (c && typeof e === 'string' && ['👋', '💚', '🎉', '💧', '🥦'].includes(e)) c.emote(e); });
-      presenceSet({nick: S.nick || '하린', tint: S.tint, node: ME ? ME.node : 0, scene: 'map', ...mpMe(), ...(ME ? {x: +ME.x.toFixed(2), y: +ME.y.toFixed(2), r: +ME.yaw.toFixed(2), m: 0} : {})});
+      presenceSet({nick: S.nick || '하린', tint: S.tint, kg: S.kidG || 'girl', node: ME ? ME.node : 0, scene: 'map', ...mpMe(), ...(ME ? {x: +ME.x.toFixed(2), y: +ME.y.toFixed(2), r: +ME.yaw.toFixed(2), m: 0} : {})});
     } catch (e) { ROOM = null; }
   }
   DB = db;
@@ -6889,7 +6945,7 @@ function mpPeer(p, pr, info) { // syncPeers에서 부름: 실시간 위치·말�
   const hasXY = Number.isFinite(pr.x) && Number.isFinite(pr.y) && Math.abs(pr.x) < 60 && Math.abs(pr.y) < 60;
   if (!c && (hasXY || info.node != null)) {
     const n = hasXY ? nearestNode(pr.x, pr.y) : info.node; const isFr = info.uid && S.fr && S.fr.includes(info.uid);
-    c = new Ch({kind: 'kid', node: n >= 0 ? n : 0, tint: info.tint, label: (isFr ? '♥ ' : '') + info.nick, speed: SPEED}); PEER_CH.set(p.peer, c);
+    c = new Ch({kind: 'kid', skin: info.kg === 'boy' ? 'boy' : 'girl', node: n >= 0 ? n : 0, tint: info.tint, label: (isFr ? '♥ ' : '') + info.nick, speed: SPEED}); PEER_CH.set(p.peer, c);
     if (hasXY) { c.x = pr.x; c.y = pr.y; const h = hAt(c.x, c.y); if (h > -50) c.z = h; }
   }
   if (!c) return;
@@ -9432,7 +9488,7 @@ function cloFaceThumbs(cb) {
 function cloDirty() { const p = CLO.pick, a = accGet(); return p.skin !== curSkin() || p.tint !== (S.tint || 'mint') || p.acc.head !== a.head || p.acc.neck !== a.neck; }
 function cloSave() {
   const p = CLO.pick; if (!cloDirty()) { closeCloset(); return; }
-  if (p.tint !== (S.tint || 'mint')) { S.tint = p.tint; if (ME) { ME.tint = S.tint; ME.look(); } try { presenceSet && presenceSet({nick: S.nick, tint: S.tint}); } catch (e) {} }
+  if (p.tint !== (S.tint || 'mint')) { S.tint = p.tint; if (ME) { ME.tint = S.tint; ME.look(); } try { presenceSet && presenceSet({nick: S.nick, tint: S.tint, kg: S.kidG || 'girl'}); } catch (e) {} }
   S.acc = {...p.acc}; save(); renderHUD();
   if (p.skin !== curSkin()) equipSkin(p.skin); else if (BD.ch) { BD.ch.tint = S.tint; BD.ch.look(); BD.ch.hopT = .45; }
   if (typeof pushProfile === 'function') try { pushProfile(); } catch (e) {}
@@ -10703,7 +10759,8 @@ function intro(ready) {
   const box = $('#iNames'), inp = $('#iNick'), msg = $('#iNickMsg');
   const mk = () => { const a = pick(NICK_A), b = pick(NICK_B); return (a + b).slice(0, 8); };
   const sugg = () => { const set = new Set(); while (set.size < 3) set.add(mk()); box.innerHTML = '<span class="nm-sug">추천</span>' + [...set].map(n => `<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join(''); box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { inp.value = b.dataset.n; check(); SND.sfx('tap'); }); };
-  let nick = S.nick || '', tint = S.tint;
+  let nick = S.nick || '', tint = S.tint, kg = S.kidG || 'girl';
+  $$('#iKid button').forEach(b => { b.classList.toggle('on', b.dataset.g === kg); b.onclick = () => { kg = b.dataset.g; $$('#iKid button').forEach(x => x.classList.toggle('on', x === b)); SND.sfx('pop'); }; });
   inp.value = nick; sugg();
   const check = () => { const r = cleanNick(inp.value); msg.classList.toggle('err', !!r.err && inp.value.trim() !== ''); msg.textContent = r.err && inp.value.trim() ? r.err : '진짜 이름 대신 별명을 써도 좋아요 · 8글자까지'; nick = r.nick || ''; $('#iGo').classList.toggle('need', !nick); return !!r.nick; };
   inp.addEventListener('input', check); $('#iDice').onclick = () => { sugg(); SND.sfx('pop'); };
@@ -10714,8 +10771,8 @@ function intro(ready) {
   $('#intro .logo img').src = miriImg(tint);
   $('#iGo').onclick = () => {
     if (!check()) { msg.classList.add('err'); msg.textContent = inp.value.trim() ? msg.textContent : '마을에서 쓸 이름을 먼저 써 줘요'; inp.focus(); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); SND.sfx('close'); return; }
-    S.nick = nick; S.tint = tint; save(); renderHUD(); ME.tint = tint; ME.label = nick; ME.look(); SND.kick();
-    presenceSet({nick, tint});
+    S.nick = nick; S.tint = tint; S.kidG = kg; save(); renderHUD(); ME.tint = tint; ME.skin = kg; ME.label = nick; ME.look(); SND.kick();
+    presenceSet({nick, tint, kg});
     $('#intro').classList.add('out'); setTimeout(() => $('#intro').remove(), 700);
     focusOn(TOWN.P0[0] - .4, TOWN.P0[1] - 2.4, innerWidth < 760 ? 13.5 : 11.5); CAMS.tTheta = THREE.MathUtils.degToRad(34); CAMS.tPhi = .64; followMe = true;
     setTimeout(() => { ME._wave = 1.6; ME.say(`안녕! 나는 ${nick}. 오늘도 보보랑 마을 한 바퀴!`, 4200); }, 1200);
@@ -10730,7 +10787,7 @@ async function boot() {
   const prog = k => { $('#iLoad').style.width = Math.round(k * 100) + '%'; };
   try { await init3D(prog); } catch (e) { console.error(e); $('#iMsg').textContent = '3D 마을을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
   worldInit(); buildGraph(); buildPlates(); bindView(); buildWalkMap(); worldAfterWalk();
-  ME = new Ch({kind: 'kid', node: nearestNode(TOWN.P0[0] - .4, TOWN.P0[1] - 2.2), me: true, tint: S.tint, label: S.nick || '하린'});
+  ME = new Ch({kind: 'kid', skin: S.kidG || 'girl', node: nearestNode(TOWN.P0[0] - .4, TOWN.P0[1] - 2.2), me: true, tint: S.tint, label: S.nick || '하린'});
   setTimeout(() => loadSkins().then(() => { if (BD.ch && S.skin && S.skin !== 'base') { BD.ch.skin = S.skin; BD.ch.look(); } }), 1500);
   renderYard(); spawnFriends(); try { seatInit(); } catch (e) { console.warn('seat', e); }
   CAMS.theta = THREE.MathUtils.degToRad(70); CAMS.phi = .95; CAMS.dist = 34; CAMS.target.copy(W3(0, -.6, 0)); camApply();
