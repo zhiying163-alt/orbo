@@ -71,13 +71,13 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 const $=s=>document.querySelector(s),W=1600,H=900,stage=$('#stage');
-const HS=window.__EMBH||location.hash;const TEST=/test/.test(HS);const EMB=/embed/.test(HS);const AB=window.__AB||'../a/';let CA=null;try{CA=window.parent!==window&&window.parent.__CA||null}catch(e){}const BGC=(HS.match(/bg=([0-9a-f]{6})/i)||[])[1]||'F3EDE4';
+const HS=window.__EMBH||location.hash;const TEST=/test/.test(HS);const EMB=/embed/.test(HS);const AB=window.__AB||'../a/';let CA=null;try{CA=window.parent!==window&&window.parent.__CA||null}catch(e){}const BGC=(HS.match(/bg=([0-9a-f]{6})/i)||[])[1]||'E2F0E7';
 if(EMB){document.documentElement.style.setProperty('--bg','#'+BGC);document.body.style.background='#'+BGC;document.querySelectorAll('.ov,#btns,#load').forEach(e=>e.style.display='none')}
 const prog=v=>{$('#lbar').style.width=Math.round(v*100)+'%'};
 try{await document.fonts.load('800 40px "Pretendard Variable"')}catch(e){}
 
 // ── 렌더러 (보보 타운과 같은 설정) ──
-const R=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});R.setClearColor(0xffffff,0);R.domElement.id='cv';stage.prepend(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});R.setClearColor(EMB?new THREE.Color('#'+BGC):0xffffff,EMB?1:0);R.domElement.id='cv';stage.prepend(R.domElement);
 R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.AgXToneMapping;R.toneMappingExposure=1.05;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=null;
@@ -95,7 +95,7 @@ const floor=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.ShadowMate
 
 // 화질: GTAO (보보 타운과 같은 값)
 let COMP=null,AO=null;window.CON={p:null,t:null,fov:0,ready:false,walker:()=>walker?walker.position.toArray():null};
-if(!TEST){const rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4});COMP=new EffectComposer(R,rt);COMP.addPass(new RenderPass(scene,cam));
+if(!TEST&&!EMB){const rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4});COMP=new EffectComposer(R,rt);COMP.addPass(new RenderPass(scene,cam));
   AO=new GTAOPass(scene,cam,W,H);AO.updateGtaoMaterial({radius:.42,distanceExponent:1.6,thickness:1.4,scale:1.25,samples:16,distanceFallOff:1});
   AO.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:5,radiusExponent:1,rings:2,samples:16});
   AO.overrideVisibility=function(){const c=this._visibilityCache;this._bg=this.scene.background;this.scene.background=null;this.scene.traverse(o=>{c.set(o,o.visible);const m=o.material;if(o.isPoints||o.isLine||o.isSprite||(m&&!Array.isArray(m)&&(m.depthWrite===false||m.isShadowMaterial)))o.visible=false})};
@@ -301,8 +301,9 @@ $('#load').classList.add('done');CON.ready=true;
 // ── 그리기 ──
 const clk=new THREE.Clock();let t=0;const fw=new THREE.Vector3(),rt=new THREE.Vector3(),mv=new THREE.Vector2();
 function step(dt){
-  if(EMB&&window.CON&&CON.p){fly=null;spin=false;cam.position.copy(CON.p);ctl.target.copy(CON.t);if(CON.fov&&cam.fov!==CON.fov){cam.fov=CON.fov;cam.updateProjectionMatrix()}}
-  if(EMB&&walker&&!WK.tgt&&(t-(CON.wt||0))>3.2){CON.wt=t;const P2=PL[Math.floor(Math.random()*PL.length)];if(P2)walkTo(P2.c.x+(Math.random()-.5)*2,P2.c.z+2+(Math.random()-.5))}
+  if(EMB&&window.CON&&CON.p&&!CON.free){fly=null;spin=false;cam.position.copy(CON.p);ctl.target.copy(CON.t);if(CON.fov&&cam.fov!==CON.fov){cam.fov=CON.fov;cam.updateProjectionMatrix()}}
+  if(EMB&&window.CON){const fr=!!CON.free;if(ctl.enabled!==fr){ctl.enabled=fr;ctl.enableZoom=fr;if(fr){$('#hint').style.opacity=0}}}
+  if(EMB&&walker&&!CON.free&&!WK.tgt&&(t-(CON.wt||0))>3.2){CON.wt=t;const P2=PL[Math.floor(Math.random()*PL.length)];if(P2)walkTo(P2.c.x+(Math.random()-.5)*2,P2.c.z+2+(Math.random()-.5))}
   if(fly){const f=1-Math.exp(-dt*2.6);cam.position.lerp(fly.p,f);ctl.target.lerp(fly.t,f);if(cam.position.distanceTo(fly.p)<.05)fly=null}
   // 오른쪽 스틱 = 시점 돌리기
   if(drag&&drag.a==='rstick'&&drag.v){const off=cam.position.clone().sub(ctl.target);const sp=new THREE.Spherical().setFromVector3(off);sp.theta-=drag.v.x*dt*1.8;sp.phi=THREE.MathUtils.clamp(sp.phi+drag.v.y*dt*1.2,ctl.minPolarAngle,ctl.maxPolarAngle);off.setFromSpherical(sp);cam.position.copy(ctl.target).add(off);fly=null}
