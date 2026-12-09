@@ -3631,7 +3631,7 @@ function renderHUD() {
   $('#me .lvn').textContent = 'Lv.' + S.lv;
   $('#me .bar i').style.width = Math.round(S.xp / XP_LV(S.lv) * 100) + '%';
   $('#me .av').style.background = tintOf(S.tint).c + '33';
-  { const _i = $('#me .av img'); _i.src = A('i_harin'); _i.classList.add('hr'); }
+  { const _i = $('#me .av img'); _i.src = A(S.kidG === 'boy' ? 'i_harin_boy' : 'i_harin'); _i.classList.add('hr'); }
   $('#wallet .tok b').textContent = S.tokens;
   $('#wallet .crd b').textContent = Object.keys(S.cards).length + '/' + CARDS.length;
   const left = S.quests.filter(q => !q.done).length; const n = $('#rQuest .n'); n.textContent = left; n.hidden = !left;
@@ -3877,7 +3877,7 @@ function openProfile() {
   const tints = [...TINTS, GOLD_T];
   const stat = (n, l, c) => `<div class="pst"><b style="color:${c}">${n}</b><span>${l}</span></div>`;
   s.innerHTML = sheetHead({k: '내 프로필', t: S.nick || '하린', p: `Lv.${S.lv} · 습관 ${streakDays()}일째 · 친구 코드 ${myCode()}`, img: miriImg(S.tint), hd: tintOf(S.tint).c + '33'}) +
-    `<div class="sh-bd"><div class="pfhero" style="--c:${tintOf(S.tint).c}"><div class="pfav"><img class="hr" src="${A('i_harin')}" alt=""></div>
+    `<div class="sh-bd"><div class="pfhero" style="--c:${tintOf(S.tint).c}"><div class="pfav"><img class="hr" src="${A(S.kidG === 'boy' ? 'i_harin_boy' : 'i_harin')}" alt=""></div>
       <div class="pfst">${stat(S.lv, '레벨', '#6cc7a4')}${stat(streakDays(), '연속 기록', '#f07e66')}${stat(fr + '/' + FRIENDS.length, '음식 친구', '#f0a733')}${stat(cd + '/' + CARDS.length, '지식 카드', '#9f8fe0')}</div></div>
     <button class="pf-clo" id="pfClo"><img src="${faceImg(curSkin())}" alt=""><span><b>보보 옷장</b><small>스킨·색·리본·목도리로 꾸미기</small></span><i>›</i></button>
     <h3 class="sec">보보 색 <small>마을과 모험에서 내 보보 색이 바뀌어요</small></h3>
@@ -7914,7 +7914,7 @@ const DRW_COLS = ['#3d2f28', '#f07e66', '#ffb48d', '#ffd46a', '#6cc7a4', '#3fa58
 const DRW_PAPER = {cream: '#fff8ec', white: '#ffffff', mint: '#eaf7f0', sky: '#eaf3fb', grid: '#fffdf7'};
 const DRW_TOOLS = [['pencil', '연필'], ['crayon', '크레용'], ['marker', '마커'], ['rainbow', '무지개'], ['stamp', '도장'], ['eraser', '지우개']];
 function drawStore() { return drawsLoad(); }
-function drawStamps() { return ['i_face_' + (S.skin || 'base'), 'i_harin', ...FRIENDS.slice(0, 8).map(f => 'i_' + f.spr), 'star', 'heart']; }
+function drawStamps() { return ['i_face_' + (S.skin || 'base'), (S.kidG === 'boy' ? 'i_harin_boy' : 'i_harin'), ...FRIENDS.slice(0, 8).map(f => 'i_' + f.spr), 'star', 'heart']; }
 function openDraw(day = S.day) {
   DRW.day = day; DRW.hist = []; DRW.redo = []; DRW.dirty = false;
   const w = h('div', 'drw', `<div class="drw-in">
@@ -10885,7 +10885,7 @@ function fillIcons() {
   $('#rMail').insertAdjacentHTML('afterbegin', ic('letter')); $('#rMail').style.color = '#f07e66';
   $('#zIn').innerHTML = ic('plus'); $('#zOut').innerHTML = ic('minus'); $('#zMe').innerHTML = ic('locate'); $('#rL').innerHTML = ic('rotl'); $('#rR').innerHTML = ic('rotr');
   $('#dHome .bi').innerHTML = ic('home'); $('#dBoard .bi').innerHTML = ic('people'); $('#dGacha .bi').innerHTML = ic('capsule'); $('#dRaid .bi').innerHTML = ic('flag');
-  $('#dChat img').src = A('i_face_' + (S.skin || 'base')); { const _i = $('#me .av img'); _i.src = A('i_harin'); _i.classList.add('hr'); }
+  $('#dChat img').src = A('i_face_' + (S.skin || 'base')); { const _i = $('#me .av img'); _i.src = A(S.kidG === 'boy' ? 'i_harin_boy' : 'i_harin'); _i.classList.add('hr'); }
   $('#wallet .tok .cg').innerHTML = ic('coin'); $('#wallet .crd .cg').innerHTML = ic('card');
   $('#intro .logo img').src = A('i_miri');
 }
