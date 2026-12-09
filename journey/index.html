@@ -1,0 +1,219 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><title>보보 타운 여정</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@font-face{font-family:'Byeol';src:url(../a/byeolbyeol.woff2) format('woff2');font-display:block}
+@font-face{font-family:'Pretendard Variable';font-weight:45 920;src:url(../a/pretendard.woff2) format('woff2');font-display:block}
+:root{color-scheme:light;--bg:#F3EDE4;--ink:#3D3332;--ink2:#7A6E68;--ink3:#A89C95;--mint:#5fae8c;--peach:#FF9F6D;--fp:'Pretendard Variable',system-ui,-apple-system,sans-serif;--fd:'Byeol','Pretendard Variable',sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fp);-webkit-font-smoothing:antialiased}
+body{overscroll-behavior:none}
+#track{height:900vh}
+#stage{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+#pop,#con,#game{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+#con,#game{opacity:0;pointer-events:none;background:var(--bg)}
+#game.live{pointer-events:auto;top:calc(56px + env(safe-area-inset-top,0px));height:calc(100% - 56px - env(safe-area-inset-top,0px))}
+#veil{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none}
+/* 글자 */
+.cap{position:absolute;left:max(28px,env(safe-area-inset-left,0px));bottom:calc(36px + env(safe-area-inset-bottom,0px));width:min(540px,84vw);pointer-events:none}
+.cap>div{position:absolute;left:0;bottom:0;width:100%;opacity:0;transform:translateY(14px);transition:opacity .6s,transform .7s cubic-bezier(.2,.8,.2,1)}
+.cap>div.on{opacity:1;transform:none}
+.cap small{display:block;font-size:12.5px;font-weight:700;letter-spacing:.16em;color:var(--ink3);margin-bottom:10px}
+.cap b{display:block;font-family:var(--fd);font-weight:400;font-size:clamp(30px,3.4vw,46px);line-height:1.15}
+.cap p{margin:10px 0 0;font-size:15.5px;line-height:1.65;color:var(--ink2)}
+#title{position:absolute;left:0;right:0;top:calc(9vh + env(safe-area-inset-top,0px));text-align:center;pointer-events:none;transition:opacity .6s,transform .8s cubic-bezier(.2,.8,.2,1)}
+#title b{display:block;font-family:var(--fd);font-weight:400;font-size:clamp(44px,6vw,84px);line-height:1}
+#title p{margin:14px 0 0;font-size:15px;color:var(--ink2)}
+#title.off{opacity:0;transform:translateY(-16px)}
+#hint{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--ink3);transition:opacity .5s;pointer-events:none}
+#hint i{width:22px;height:34px;border-radius:12px;border:2px solid var(--ink3);position:relative}
+#hint i::after{content:"";position:absolute;left:50%;top:7px;width:4px;height:7px;border-radius:2px;background:var(--ink3);transform:translateX(-50%);animation:wh 1.6s ease-in-out infinite}
+@keyframes wh{0%{opacity:0;transform:translate(-50%,0)}40%{opacity:1}100%{opacity:0;transform:translate(-50%,9px)}}
+#dots{position:absolute;right:max(22px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;pointer-events:none}
+#dots i{width:6px;height:6px;border-radius:50%;background:rgba(61,51,50,.18);transition:background .3s,transform .3s}
+#dots i.on{background:var(--ink);transform:scale(1.35)}
+#bar{position:absolute;left:0;right:0;top:0;height:calc(56px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);display:flex;align-items:center;justify-content:space-between;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));background:rgba(243,237,228,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 1px 0 rgba(61,51,50,.08);transform:translateY(-100%);transition:transform .5s cubic-bezier(.2,.8,.2,1);z-index:5}
+#bar.on{transform:none}
+#bar b{font-size:15px;font-weight:800}#bar b em{font-style:normal;font-weight:600;color:var(--ink3);margin-left:8px}
+#bar .r{display:flex;gap:8px}
+#bar a,#bar button{font:700 13px var(--fp);color:var(--ink);text-decoration:none;padding:9px 14px;border-radius:99px;background:#fff;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(61,51,50,.1)}
+#gload{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;font-weight:600;color:var(--ink3);opacity:0;transition:opacity .4s;pointer-events:none}
+@media (max-width:640px){#dots{display:none}.cap p{font-size:14.5px}}
+</style>
+<div id="track"></div>
+<div id="stage">
+  <canvas id="pop" role="img" aria-label="기록장을 펼치면 종이로 오린 보보 타운이 겹겹이 일어나는 장면"></canvas>
+  <iframe id="con" title="보보 타운 게임기" tabindex="-1"></iframe>
+  <div id="gload">보보 타운을 여는 중…</div>
+  <iframe id="game" title="보보 타운 관리자 시연" allow="autoplay; fullscreen; microphone" allowfullscreen></iframe>
+  <div id="veil"></div>
+  <div id="title"><b>보보 타운</b><p>기록장을 펼치면 마을이 일어나요</p></div>
+  <div class="cap" id="caps">
+    <div data-i="1"><small>01 · 펼쳐지는 마을</small><b>한 장씩, 겹겹이</b><p>종이로 오린 마을이 기록장 위에 차례로 일어나요.</p></div>
+    <div data-i="2"><small>02 · 게임기 속으로</small><b>손바닥 위의 보보 타운</b><p>그 마을은 아이가 들고 다니는 게임기 안에 있어요.</p></div>
+    <div data-i="3"><small>03 · 둘러보기</small><b>보보와 함께 산책</b><p>단짝 보보가 분수 광장부터 시장까지 마을을 돌아다녀요.</p></div>
+    <div data-i="4"><small>04 · 시연</small><b>이제 직접 들어가 볼까요</b><p>실제 보보 타운 관리자 버전으로 이어져요.</p></div>
+  </div>
+  <div id="hint"><i></i>스크롤</div>
+  <div id="dots"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="bar"><b>보보 타운<em>관리자 시연</em></b><div class="r"><a href="../admin.html" target="_blank" rel="noopener">새 창으로</a><button id="back">↑ 처음으로</button></div></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+// ── 보보 타운 여정 ──
+// 1) 기록장(팝업북)을 펼치면 종이 마을 3장 + 구름이 일어남 → 정면에서 보면 원래 그림 한 장
+// 2) 스크롤하면 종이 사이를 둘러보다 분수 광장으로 다가감 → 게임기 속 3D 마을로 이어짐
+// 3) 게임기를 여러 구도로 보여 주고 → 화면 속으로 들어가 실제 보보 타운(관리자 버전)
+import * as THREE from 'three';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const cl = (a, b, x) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, seg = (p, a, b) => cl(0, 1, (p - a) / (b - a));
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, eo = t => 1 - Math.pow(1 - t, 3);
+const back = t => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const META = {"W": 2688, "H": 1512, "PAD": 40, "clouds": [{"x": 505, "y": 87, "w": 341, "h": 175}, {"x": 1807, "y": 103, "w": 337, "h": 175}, {"x": 2410, "y": 212, "w": 213, "h": 116}, {"x": 105, "y": 224, "w": 213, "h": 112}, {"x": 953, "y": 245, "w": 195, "h": 106}]}, BG = '#F3EDE4', BGH = 'F3EDE4';
+const CON_SRC = 'console.html', GAME_SRC = '../admin.html';
+const TEST = /test/.test(location.hash);
+
+// ── 팝업북 ──
+const cv = $('#pop'), R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: false});
+R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setClearColor(BG, 1); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NoToneMapping;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+const S = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(26, 1, .1, 200);
+S.add(new THREE.HemisphereLight('#fffaf3', '#d9cbb9', 1.15));
+const sun = new THREE.DirectionalLight('#fff4e6', 1.25); sun.position.set(-5, 9, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left: -8, right: 8, top: 9, bottom: -3, near: 1, far: 40}); sun.shadow.bias = -.0008; sun.shadow.radius = 4; S.add(sun); S.add(sun.target);
+
+const U = 9 / META.W, PAD = META.PAD, ZC = 14;          // 1px = U, 기준 카메라 거리
+const LAY = [{n: 'card1', z: -1.65}, {n: 'card2', z: -.5}, {n: 'card3', z: .55}];
+const ZF = LAY[2].z, sOf = z => (ZC - z) / (ZC - ZF);   // 정면에서 원래 그림과 겹치도록 뒤 장일수록 크게
+const FLOOR_Z0 = -2.55, FLOOR_Z1 = 1.75, FW = 9 * sOf(-1.65) + 1.0;
+const loader = new THREE.TextureLoader();
+const tex = n => new Promise(r => loader.load('p_' + n + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; r(t); }, undefined, () => r(null)));
+// 종이: 앞면은 그림, 뒷면은 크림 종이
+function paperMat(map) {
+  const m = new THREE.MeshLambertMaterial({map, emissiveMap: map, emissive: new THREE.Color('#ffffff'), emissiveIntensity: .42, color: new THREE.Color('#ffffff').multiplyScalar(.62), alphaTest: .5, side: THREE.DoubleSide});
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(!gl_FrontFacing) diffuseColor.rgb = vec3(.99,.95,.89);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(!gl_FrontFacing) totalEmissiveRadiance *= .35;'); };
+  return m;
+}
+function paperTex(c1, c2, n = 256) { const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); x.fillStyle = c1; x.fillRect(0, 0, n, n);
+  for (let i = 0; i < 2600; i++) { x.fillStyle = Math.random() < .5 ? c2 : 'rgba(255,255,255,.35)'; x.globalAlpha = Math.random() * .25; x.fillRect(Math.random() * n, Math.random() * n, 1 + Math.random() * 2, 1); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; }
+const pageM = new THREE.MeshLambertMaterial({map: paperTex('#fdf6ea', '#e9dcc8'), color: '#ffffff', emissive: '#fbf1e2', emissiveIntensity: .45}); pageM.map.repeat.set(4, 3);
+const coverM = new THREE.MeshLambertMaterial({map: paperTex('#8fcfb4', '#6fb597'), color: '#ffffff'}); coverM.map.repeat.set(3, 3);
+const edgeM = new THREE.MeshLambertMaterial({color: '#efe3cf'});
+const book = new THREE.Group(); S.add(book);
+const FD = FLOOR_Z1 - FLOOR_Z0;
+// 바닥 쪽 (아래 표지 + 종이 뭉치)
+const cov1 = new THREE.Mesh(new THREE.BoxGeometry(FW + .5, .1, FD + .45), coverM); cov1.position.set(0, -.28, (FLOOR_Z0 + FLOOR_Z1) / 2 + .1); cov1.receiveShadow = true; book.add(cov1);
+const stack1 = new THREE.Mesh(new THREE.BoxGeometry(FW, .22, FD), [edgeM, edgeM, pageM, edgeM, edgeM, edgeM]); stack1.position.set(0, -.12, (FLOOR_Z0 + FLOOR_Z1) / 2); stack1.receiveShadow = true; book.add(stack1);
+// 세운 쪽 (책등에서 접혀 올라오는 뒷장)
+const BH = 7.4, hinge = new THREE.Group(); hinge.position.set(0, 0, FLOOR_Z0); book.add(hinge);
+const stack2 = new THREE.Mesh(new THREE.BoxGeometry(FW, BH, .22), [edgeM, edgeM, edgeM, edgeM, pageM, edgeM]); stack2.position.set(0, BH / 2, -.12); stack2.receiveShadow = true; hinge.add(stack2);
+const cov2 = new THREE.Mesh(new THREE.BoxGeometry(FW + .5, BH + .45, .1), coverM); cov2.position.set(0, BH / 2 + .1, -.28); hinge.add(cov2);
+const spine = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, FW + .5, 24, 1, false, Math.PI, Math.PI / 2), coverM); spine.rotation.z = Math.PI / 2; spine.position.set(0, -.02, FLOOR_Z0 - .02); book.add(spine);
+const shadowCatch = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({color: '#6b5240', opacity: .12})); shadowCatch.rotation.x = -Math.PI / 2; shadowCatch.position.y = -.34; shadowCatch.receiveShadow = true; S.add(shadowCatch);
+
+// 종이 마을 장
+const cards = [];
+async function buildCards() {
+  const T = await Promise.all([...LAY.map(l => tex(l.n)), ...META.clouds.map((c, i) => tex('cloud' + i))]);
+  LAY.forEach((l, i) => { const t = T[i]; const w = (META.W + 2 * PAD) * U, h = (META.H + 2 * PAD) * U, s = sOf(l.z);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paperMat(t)); m.position.y = h / 2 - PAD * U; m.castShadow = true; m.receiveShadow = true;
+    m.customDepthMaterial = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5});
+    const piv = new THREE.Group(); piv.position.set(0, 0, l.z); piv.scale.setScalar(s); piv.add(m); book.add(piv); cards.push({piv, m, z: l.z, i}); });
+  // 구름: 세운 뒷장에 작은 종이 받침으로 붙어 떠 있음
+  META.clouds.forEach((c, i) => { const t = T[3 + i]; const z = -2.3 - (i % 2) * .12, s = sOf(z);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(c.w * U * s, c.h * U * s), paperMat(t)); m.castShadow = true;
+    m.customDepthMaterial = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .5});
+    const g = new THREE.Group(); const x = (c.x + c.w / 2 - META.W / 2) * U * s, y = (META.H - (c.y + c.h / 2)) * U * s;
+    g.position.set(x, y, z - FLOOR_Z0); g.add(m);
+    const tab = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, z - FLOOR_Z0 - .02 + .1), edgeM); tab.position.z = -(z - FLOOR_Z0) / 2 + .02; g.add(tab);
+    hinge.add(g); cards.push({cloud: g, i, y0: y, x0: x}); });
+}
+
+// ── 화면 크기 ──
+let W = innerWidth, H = innerHeight;
+function size() { W = innerWidth; H = innerHeight; R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+
+// ── 카메라 상태들 ──
+const IMG_H = META.H * U, IMG_MID = IMG_H * .5;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+// 정면(원래 그림 구도): 눈높이 0에서 수평으로 보고, 렌즈를 위로 밀어 그림 가운데를 화면 가운데로
+function frontPose() { const asp = W / H, fit = Math.max(1, 1.62 / asp); return {p: V(0, .001, ZC), t: V(0, .001, 0), shift: 1, fov: asp < 1 ? 34 : 26, z: ZC * Math.min(1.5, fit)}; }
+const POSES = {
+  open: {p: V(8.5, 9.5, 17), t: V(0, 1.8, -1), shift: 0, fov: 30},
+  side1: {p: V(-7.5, 5.2, 12), t: V(0, 2.2, -.7), shift: 0, fov: 28},
+  side2: {p: V(6.8, 2.2, 10), t: V(0, 2.3, -.7), shift: 0, fov: 28},
+  plaza: {p: V(.15, 2.55, 2.6), t: V(.05, 2.35, -.5), shift: 0, fov: 30},
+};
+function applyCam(p, t, shift, fov) {
+  cam.position.copy(p); cam.lookAt(t); if (cam.fov !== fov) cam.fov = fov; cam.updateProjectionMatrix();
+  if (shift > 0) { // 렌즈 이동 (수평 시선 유지)
+    const d = cam.position.z - ZF, ky = IMG_MID / d / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    cam.projectionMatrix.elements[9] = ky * shift; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }
+}
+function mixPose(a, b, k) { const p = a.p.clone().lerp(b.p, k), t = a.t.clone().lerp(b.t, k); return {p, t, shift: lerp(a.shift, b.shift, k), fov: lerp(a.fov, b.fov, k)}; }
+
+// ── 펼치기 애니메이션 ──
+let T0 = -1, introK = 0;
+function poseBook(t) {
+  const o = eo(cl(0, 1, (t - .2) / 1.3)); hinge.rotation.x = (1 - o) * Math.PI / 2 * .985;
+  cards.forEach(c => { if (c.piv) { const d = .55 + c.i * .28, k = cl(0, 1, (t - d) / 1.1); c.piv.rotation.x = (1 - back(k)) * Math.PI / 2 * .97; }
+    if (c.cloud) { const k = cl(0, 1, (t - 1.2 - c.i * .12) / .9); const b = back(k); c.cloud.scale.setScalar(Math.max(.001, b)); c.cloud.position.y = c.y0 + Math.sin(t * .8 + c.i) * .06; c.cloud.position.x = c.x0 + Math.sin(t * .3 + c.i * 2) * .05; } });
+}
+
+// ── 스크롤 ──
+const con = $('#con'), game = $('#game'), veil = $('#veil');
+let conLoaded = false, gameLoaded = false, gameReady = false;
+function loadCon() { if (conLoaded) return; conLoaded = true; con.src = CON_SRC + '#embed&bg=' + BGH; }
+function loadGame() { if (gameLoaded) return; gameLoaded = true; game.src = GAME_SRC; game.onload = () => { gameReady = true; }; }
+const CK = [ // 게임기 카메라 구도 (위치, 바라보는 곳)
+  [V(0, 4.2, 10), V(0, .8, -1.2), 30],      // 분수 앞 (종이 광장에서 이어짐)
+  [V(0, 62, 6), V(0, 0, -.8), 30],          // 위에서 게임기 전체
+  [V(-21, 33, 52), V(0, -1.2, -.6), 30],    // 비스듬히 (대표 구도)
+  [V(36, 7, 21), V(5, 0, -1), 30],          // 낮게 옆에서, 스틱이 앞에
+  [V(-30, 14, -26), V(-2, 0, -1), 30],      // 뒤쪽에서 마을 너머
+  [V(0, 36, 1.2), V(0, 0, -.85), 30],       // 화면 정면 위
+  [V(0, 13, -.6), V(0, 0, -.85), 30],       // 화면 속으로
+];
+function conCam(q) { // q: 0..1 → 구도 사이를 부드럽게
+  const n = CK.length - 1, f = q * n, i = Math.min(n - 1, Math.floor(f)), k = ease(f - i);
+  return {p: CK[i][0].clone().lerp(CK[i + 1][0], k), t: CK[i][1].clone().lerp(CK[i + 1][1], k), fov: lerp(CK[i][2], CK[i + 1][2], k)};
+}
+const caps = $$('#caps>div'), dots = $$('#dots i');
+let lastCap = -1;
+function setCap(i) { if (i === lastCap) return; lastCap = i; caps.forEach(c => c.classList.toggle('on', +c.dataset.i === i)); }
+// 구간: 0~.06 정면 그림 / .06~.26 종이 사이 둘러보기 / .26~.34 광장으로 → 게임기 / .34~.84 게임기 구도 / .84~.93 화면 속으로 → 시연
+let P = 0, Pv = 0;
+function readScroll() { const max = document.documentElement.scrollHeight - innerHeight; P = max > 0 ? cl(0, 1, scrollY / max) : 0; }
+addEventListener('scroll', readScroll, {passive: true});
+$('#back').onclick = () => { scrollTo({top: 0, behavior: 'smooth'}); };
+
+let lt = performance.now(), clock = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - lt) / 1000); lt = now; clock += dt;
+  if (T0 < 0) T0 = clock; const ti = clock - T0; poseBook(TEST ? 9 : ti);
+  Pv += (P - Pv) * (1 - Math.exp(-dt * 7)); if (TEST) Pv = P; const p = Pv;
+  // 팝업 카메라
+  const intro = TEST ? 1 : ease(cl(0, 1, (ti - 2.3) / 1.8)), F = frontPose(); F.p.z = F.z;
+  let pose = mixPose(POSES.open, F, intro);
+  if (p > .06) { const a = seg(p, .06, .14), b = seg(p, .14, .22), c = seg(p, .22, .32);
+    pose = c > 0 ? mixPose(POSES.side2, POSES.plaza, ease(c)) : b > 0 ? mixPose(POSES.side1, POSES.side2, ease(b)) : mixPose(F, POSES.side1, ease(a)); }
+  applyCam(pose.p, pose.t, pose.shift, pose.fov);
+  // 겹치기: 종이 마을 → 게임기 → 시연
+  const toCon = seg(p, .29, .35), toGame = seg(p, .88, .94);
+  if (p > .2) loadCon(); if (p > .55) loadGame();
+  con.style.opacity = toCon; cv.style.visibility = toCon >= 1 ? 'hidden' : 'visible';
+  if (toCon < 1) R.render(S, cam);
+  if (conLoaded && con.contentWindow && con.contentWindow.CON) { const C = con.contentWindow.CON, cc = conCam(seg(p, .3, .93));
+    C.p = {x: cc.p.x, y: cc.p.y, z: cc.p.z}; C.t = {x: cc.t.x, y: cc.t.y, z: cc.t.z}; C.fov = cc.fov; }
+  game.style.opacity = toGame; game.classList.toggle('live', toGame >= 1); $('#gload').style.opacity = toGame > .2 && !gameReady ? 1 : 0;
+  veil.style.opacity = Math.max(Math.sin(toCon * Math.PI) * .55, Math.sin(toGame * Math.PI) * .6);
+  $('#bar').classList.toggle('on', toGame >= 1);
+  $('#title').classList.toggle('off', p > .03 || ti < .8); $('#hint').style.opacity = p < .02 && ti > 3.5 ? 1 : 0;
+  setCap(p < .04 ? 0 : p < .3 ? 1 : p < .52 ? 2 : p < .8 ? 3 : p < .94 ? 4 : 0);
+  const di = p < .06 ? 0 : p < .3 ? 1 : p < .55 ? 2 : p < .88 ? 3 : 4; dots.forEach((d, i) => d.classList.toggle('on', i === di));
+  requestAnimationFrame(frame);
+}
+buildCards().then(() => { readScroll(); requestAnimationFrame(frame); window.DONE = 1; });
+</script>
+</body></html>
