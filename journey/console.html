@@ -71,7 +71,7 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 const $=s=>document.querySelector(s),W=1600,H=900,stage=$('#stage');
-const TEST=/test/.test(location.hash);const EMB=/embed/.test(location.hash);const AB=window.__AB||'../a/';const BGC=(location.hash.match(/bg=([0-9a-f]{6})/i)||[])[1]||'F3EDE4';
+const HS=window.__EMBH||location.hash;const TEST=/test/.test(HS);const EMB=/embed/.test(HS);const AB=window.__AB||'../a/';let CA=null;try{CA=window.parent!==window&&window.parent.__CA||null}catch(e){}const BGC=(HS.match(/bg=([0-9a-f]{6})/i)||[])[1]||'F3EDE4';
 if(EMB){document.documentElement.style.setProperty('--bg','#'+BGC);document.body.style.background='#'+BGC;document.querySelectorAll('.ov,#btns,#load').forEach(e=>e.style.display='none')}
 const prog=v=>{$('#lbar').style.width=Math.round(v*100)+'%'};
 try{await document.fonts.load('800 40px "Pretendard Variable"')}catch(e){}
@@ -168,9 +168,9 @@ if(stImg){const t=new THREE.Texture(stImg);t.needsUpdate=true;t.colorSpace=THREE
   c.font='800 .78px "Pretendard Variable"';c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText('orbo',w/2,h/2+.03)},3.8,1.6);g.position.set(-1,-8.6,.015);g.rotation.z=.15;LJ.add(g)}
 
 // ── 보보 타운 ──
-async function glb(n){const t=(await (await fetch(AB+n+'.glb.txt')).text()).trim();const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+async function glb(n){const t=(CA?CA[n+'.glb.txt']:(await (await fetch(AB+n+'.glb.txt')).text())).trim();const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
   const buf=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();const l=new GLTFLoader();l.setMeshoptDecoder(MeshoptDecoder);return new Promise((r,j)=>l.parse(buf,'',r,j))}
-const tex=(n,srgb)=>new Promise(r=>new THREE.TextureLoader().load(AB+n+'.webp',t=>{if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=16;t.flipY=false;r(t)},undefined,()=>r(null)));
+const tex=(n,srgb)=>new Promise(r=>new THREE.TextureLoader().load(CA?CA[n+'.webp']:AB+n+'.webp',t=>{if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=16;t.flipY=false;r(t)},undefined,()=>r(null)));
 prog(.1);
 const [gt,gcol,gnrm]=await Promise.all([glb('town'),tex('ground_col',true),tex('ground_nrm',false)]);prog(.7);
 const town=gt.scene;const oldStatue=[];

@@ -86,7 +86,7 @@ const LAY = [{n: 'card1', z: -1.65}, {n: 'card2', z: -.5}, {n: 'card3', z: .55}]
 const ZF = LAY[2].z, sOf = z => (ZC - z) / (ZC - ZF);   // 정면에서 원래 그림과 겹치도록 뒤 장일수록 크게
 const FLOOR_Z0 = -2.55, FLOOR_Z1 = 1.75, FW = 9 * sOf(-1.65) + 1.0;
 const loader = new THREE.TextureLoader();
-const tex = n => new Promise(r => loader.load('p_' + n + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; r(t); }, undefined, () => r(null)));
+const tex = n => new Promise(r => loader.load((window.__P && window.__P[n]) || ('p_' + n + '.webp'), t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; r(t); }, undefined, () => r(null)));
 // 종이: 앞면은 그림, 뒷면은 크림 종이
 function paperMat(map) {
   const m = new THREE.MeshLambertMaterial({map, emissiveMap: map, emissive: new THREE.Color('#ffffff'), emissiveIntensity: .42, color: new THREE.Color('#ffffff').multiplyScalar(.62), alphaTest: .5, side: THREE.DoubleSide});
@@ -164,7 +164,7 @@ function poseBook(t) {
 // ── 스크롤 ──
 const con = $('#con'), game = $('#game'), veil = $('#veil');
 let conLoaded = false, gameLoaded = false, gameReady = false;
-function loadCon() { if (conLoaded) return; conLoaded = true; con.src = CON_SRC + '#embed&bg=' + BGH; }
+function loadCon() { if (conLoaded) return; conLoaded = true; const sd = document.getElementById('conSrc'); if (sd) { const b = atob(sd.textContent.trim()), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); con.srcdoc = new TextDecoder().decode(u); } else con.src = CON_SRC + '#embed&bg=' + BGH; }
 function loadGame() { if (gameLoaded) return; gameLoaded = true; game.src = GAME_SRC; game.onload = () => { gameReady = true; }; }
 const CK = [ // 게임기 카메라 구도 (위치, 바라보는 곳)
   [V(0, 4.2, 10), V(0, .8, -1.2), 30],      // 분수 앞 (종이 광장에서 이어짐)
