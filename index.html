@@ -1,7 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff4e6"><script src="orbo-config.js"></script></head><body>
-<title>보보 타운</title>
-
-<style>@font-face{font-family:'Pretendard Variable';font-weight:45 920;font-display:swap;src:url(a/pretendard.woff2) format('woff2-variations')}
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff4e6"><script src="orbo-config.js"></script><title>보보 타운</title><style>@font-face{font-family:'Pretendard Variable';font-weight:45 920;font-display:swap;src:url(a/pretendard.woff2) format('woff2-variations')}
 @font-face{font-family:'Byeolbyeol';font-weight:400;font-display:swap;src:url(a/byeolbyeol.woff2) format('woff2')}
 @font-face{font-family:'Paperlogy';font-weight:400;font-display:swap;src:url(a/paperlogy400.woff2) format('woff2')}
 @font-face{font-family:'Paperlogy';font-weight:500;font-display:swap;src:url(a/paperlogy500.woff2) format('woff2')}
@@ -376,7 +373,7 @@ h3.sec small{font:600 11.5px/1 var(--fp);color:var(--ink3)}
 .ibox h1 span{color:var(--mintD)}
 .ibox p{margin:0 0 10px;color:var(--ink2);font-size:13.5px}
 .namebox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 4px}
-.kidg{display:flex;gap:8px;justify-content:center;margin:14px 0 0}.kidg button{flex:1;max-width:150px;padding:11px 0;border-radius:14px;border:2px solid rgba(90,70,60,.14);background:rgba(255,255,255,.7);font:700 14px/1 inherit;color:#6b5a52;cursor:pointer;transition:all .2s}.kidg button.on{border-color:var(--ink);background:#fff;color:var(--ink);box-shadow:0 6px 14px -8px rgba(60,40,30,.5)}
+.kidg{display:flex;gap:8px;justify-content:center;margin:14px 0 0}.kidg button{flex:1;max-width:150px;padding:11px 0;border-radius:14px;border:2px solid rgba(90,70,60,.14);background:rgba(255,255,255,.7);font:400 18px/1 var(--fj);letter-spacing:.01em;color:#6b5a52;cursor:pointer;transition:all .2s}.kidg button.on{border-color:var(--ink);background:#fff;color:var(--ink);box-shadow:0 6px 14px -8px rgba(60,40,30,.5)}
 .tints{display:flex;gap:10px;justify-content:center;margin:12px 0 16px}
 .tints button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
 .tints button.on{border-color:var(--ink)}
@@ -1931,9 +1928,7 @@ body.kr-open #toasts{z-index:70}
 .ks-back{position:absolute;left:14px;top:14px;padding:7px 11px;border-radius:12px;background:rgba(255,255,255,.7);font:700 12px/1 var(--fp);color:var(--ink2)}
 .ibox .nm-in input{height:44px;font-size:17px}.ibox .nm-in button{height:44px}
 @media (max-height:700px){.ks-stage{height:200px}.ksel h2{font-size:24px}}
-</style>
-<iframe id="ttl" src="title.html" title="보보 타운 시작 화면" allow="autoplay; fullscreen"></iframe>
-<div id="view"><div id="plates"></div></div>
+</style></head><body><iframe id="ttl" src="title.html" title="보보 타운 시작 화면" allow="autoplay; fullscreen"></iframe><div id="view"><div id="plates"></div></div>
 
 <div class="hud glass" id="me"><div class="av"><img alt=""></div><div><div class="nm j">하린</div><div class="lv"><span class="lvn">Lv.1</span><span class="bar"><i></i></span></div></div></div>
 <div class="hud glass" id="body" role="button" tabindex="0" aria-label="키링 혈당 보기"></div>
@@ -2058,9 +2053,7 @@ body.kr-open #toasts{z-index:70}
     <button class="btn wide" id="iGo" style="width:100%" disabled>마을로 들어가기</button>
   </div>
 </div>
-
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module">import * as THREE from 'three';
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script type="module">import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -10825,7 +10818,7 @@ function ksInit(kg, tint, onPick) {
 }
 function ksSet(g, tint, wave) {
   const ch = g !== KS.sel; KS.sel = g; if (tint && tint !== KS.tint) { KS.tint = tint; ksBuild(); }
-  if (ch || wave) { const k = KS.kids[g]; if (k) { k._wave = 1.6; k.jt = 0; } KS.yaw = 0; }
+  if (ch || wave) { const k = KS.kids[g]; if (k) k._wave = 0; KS.yaw = 0; } // 손 흔들기 없이 정자세로 앞에 섬
 }
 function ksStart() {
   const cv = $('#ksCv'); const R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
@@ -10965,6 +10958,4 @@ async function boot() {
   window.__ready = true;
 }
 boot();
-</script>
-
-</body></html>
+</script></body></html>
